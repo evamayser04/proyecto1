@@ -23,6 +23,17 @@ class _HomeViewState extends State<HomeView> {
     fromFirestore: Perfil.fromFirestore,
     toFirestore: (perfil, _) => perfil.toFirestore(),
   )
+
+      .snapshots();
+
+  late final streamElementosOrdenados = FirebaseFirestore.instance
+      .collection('Elementos')
+      .orderBy('edad', descending: true)
+      .limit(5)
+      .withConverter<Perfil>(
+    fromFirestore: Perfil.fromFirestore,
+    toFirestore: (perfil, _) => perfil.toFirestore(),
+  )
       .snapshots();
   
   @override
@@ -36,7 +47,9 @@ class _HomeViewState extends State<HomeView> {
               ? const MapView()
               : indiceSeleccionado == 1 || indiceSeleccionado == 2
               ? StreamBuilder<QuerySnapshot<Perfil>>(
-                  stream: streamElementos,
+                stream: indiceSeleccionado == 2
+                ? streamElementosOrdenados
+                : streamElementos,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return const Center(
