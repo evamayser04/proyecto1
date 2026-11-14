@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:proyecto1/insLib/BotBarStyle.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:proyecto1/FbObjects/Perfil.dart';
+import 'package:proyecto1/Views/MapView.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -31,7 +32,9 @@ class _HomeViewState extends State<HomeView> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
         Expanded(
-          child: indiceSeleccionado == 1 || indiceSeleccionado == 2
+          child: indiceSeleccionado == 3
+              ? const MapView()
+              : indiceSeleccionado == 1 || indiceSeleccionado == 2
               ? StreamBuilder<QuerySnapshot<Perfil>>(
                   stream: streamElementos,
                   builder: (context, snapshot) {

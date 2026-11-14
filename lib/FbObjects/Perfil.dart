@@ -6,13 +6,18 @@ class Perfil {
   String? nombre;
   int? edad;
   bool onboardingVisto;
+  GeoPoint? posicion;
+  Timestamp? fechaPosicion;
 
   Perfil({
     this.uid,
     this.email,
     this.nombre,
     this.edad,
+    this.posicion,
+    this.fechaPosicion,
     this.onboardingVisto = false,
+
   });
 
   factory Perfil.fromFirestore(
@@ -27,6 +32,8 @@ class Perfil {
       nombre: data?['nombre'] as String?,
       edad: (data?['edad'] as num?)?.toInt(),
       onboardingVisto: data?['onboardingVisto'] == true,
+      posicion: data?['posicion'] as GeoPoint?,
+      fechaPosicion: data?['fechaPosicion'] as Timestamp?,
     );
   }
 
@@ -36,6 +43,8 @@ class Perfil {
       if (nombre != null) 'nombre': nombre,
       if (edad != null) 'edad': edad,
       'onboardingVisto': onboardingVisto,
+      if (posicion != null) 'posicion': posicion,
+      if (fechaPosicion != null) 'fechaPosicion': fechaPosicion,
     };
   }
 }
