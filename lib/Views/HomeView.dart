@@ -1,128 +1,354 @@
-import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:proyecto1/insLib/BotBarStyle.dart';
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:proyecto1/FbObjects/Perfil.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:proyecto1/FbObjects/Elemento.dart';
+import 'package:proyecto1/Views/ElementoDetailView.dart';
+import 'package:proyecto1/Views/ElementoFormView.dart';
 import 'package:proyecto1/Views/MapView.dart';
+import 'package:proyecto1/insLib/BotBarStyle.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
-
   @override
   State<HomeView> createState() => _HomeViewState();
 }
 
 class _HomeViewState extends State<HomeView> {
   int indiceSeleccionado = 0;
+  DateTimeRange? _rangoFechas;
+  bool _paginando = false;
+  bool _cargandoPagina = false;
+  List<QueryDocumentSnapshot<Elemento>> _documentosPagina = [];
+  QueryDocumentSnapshot<Elemento>? _ultimoDocumento;
+  bool _hayMas = true;
 
-  late final streamElementos = FirebaseFirestore.instance
+  CollectionReference<Elemento> get _elementos => FirebaseFirestore.instance
       .collection('Elementos')
-      .where('edad', isGreaterThanOrEqualTo: 0)
-      .where('edad', isLessThanOrEqualTo: 120)
-      .withConverter<Perfil>(
-    fromFirestore: Perfil.fromFirestore,
-    toFirestore: (perfil, _) => perfil.toFirestore(),
-  )
+      .withConverter<Elemento>(
+        fromFirestore: Elemento.fromFirestore,
+        toFirestore: (elemento, _) => elemento.toFirestore(),
+      );
 
-      .snapshots();
+  Stream<QuerySnapshot<Elemento>> _stream() {
+    if (_rangoFechas != null) {
+      final inicio = DateTime(
+        _rangoFechas!.start.year,
+        _rangoFechas!.start.month,
+        _rangoFechas!.start.day,
+      );
+      final fin = DateTime(
+        _rangoFechas!.end.year,
+        _rangoFechas!.end.month,
+        _rangoFechas!.end.day,
+        23,
+        59,
+        59,
+        999,
+      );
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      return _elementos
+          .where('ownerUid', isEqualTo: uid)
+          .where(
+            'fechaCreacion',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(inicio),
+          )
+          .where('fechaCreacion', isLessThanOrEqualTo: Timestamp.fromDate(fin))
+          .orderBy('fechaCreacion')
+          .snapshots();
+    }
+    if (indiceSeleccionado == 2) {
+      return _elementos.orderBy('edad', descending: true).limit(5).snapshots();
+    }
+    // Dos condiciones where sobre el mismo campo (rango de edad válido).
+    return _elementos
+        .where('edad', isGreaterThanOrEqualTo: 0)
+        .where('edad', isLessThanOrEqualTo: 120)
+        .snapshots();
+  }
 
-  late final streamElementosOrdenados = FirebaseFirestore.instance
-      .collection('Elementos')
-      .orderBy('edad', descending: true)
-      .limit(5)
-      .withConverter<Perfil>(
-    fromFirestore: Perfil.fromFirestore,
-    toFirestore: (perfil, _) => perfil.toFirestore(),
-  )
-      .snapshots();
-  
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+  Future<void> _elegirFechas() async {
+    final hoy = DateTime.now();
+    final elegido = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(hoy.year + 2),
+      initialDateRange: _rangoFechas,
+    );
+    if (elegido != null)
+      setState(() {
+        _rangoFechas = elegido;
+        _paginando = false;
+      });
+  }
+
+  Future<void> _cargarPagina({bool reiniciar = false}) async {
+    setState(() => _cargandoPagina = true);
+    try {
+      Query<Elemento> consulta = _elementos
+          .orderBy('edad', descending: true)
+          .limit(5);
+      if (!reiniciar && _ultimoDocumento != null)
+        consulta = consulta.startAfterDocument(_ultimoDocumento!);
+      final resultado = await consulta
+          .get(); // Paginación puntual: get + startAfterDocument.
+      setState(() {
+        _paginando = true;
+        _documentosPagina = reiniciar
+            ? resultado.docs
+            : [..._documentosPagina, ...resultado.docs];
+        if (resultado.docs.isNotEmpty) _ultimoDocumento = resultado.docs.last;
+        _hayMas = resultado.docs.length == 5;
+      });
+    } on FirebaseException catch (error) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo cargar la página (${error.code}).'),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _cargandoPagina = false);
+    }
+  }
+
+  Future<void> _abrirCrear() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const ElementoFormView()),
+    );
+  }
+
+  Future<void> _abrirDetalle(Elemento elemento) async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => ElementoDetailView(elemento: elemento)),
+    );
+  }
+
+  Widget _tarjeta(Elemento elemento, {bool cuadricula = false}) {
+    final foto = elemento.fotoBase64;
+    if (cuadricula) {
+      return Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _abrirDetalle(elemento),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (foto != null)
+                Expanded(
+                  child: Image.memory(base64Decode(foto), fit: BoxFit.cover),
+                )
+              else
+                const Expanded(child: Icon(Icons.place_outlined, size: 52)),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  elemento.nombre,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Text('Edad: ${elemento.edad}'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Card(
+      child: ListTile(
+        leading: foto == null
+            ? const CircleAvatar(child: Icon(Icons.place))
+            : CircleAvatar(backgroundImage: MemoryImage(base64Decode(foto))),
+        title: Text(elemento.nombre),
+        subtitle: Text(
+          'Edad: ${elemento.edad}${elemento.posicion == null ? ' · Sin ubicación' : ' · Con ubicación'}',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _abrirDetalle(elemento),
+      ),
+    );
+  }
+
+  Widget _consultaElementos({required bool cuadricula}) {
+    return Column(
+      children: [
+        if (!cuadricula)
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _elegirFechas,
+                icon: const Icon(Icons.date_range),
+                label: Text(
+                  _rangoFechas == null ? 'Filtrar por fecha' : 'Cambiar fechas',
+                ),
+              ),
+              if (_rangoFechas != null)
+                TextButton(
+                  onPressed: () => setState(() => _rangoFechas = null),
+                  child: const Text('Quitar filtro'),
+                ),
+              OutlinedButton.icon(
+                onPressed: _cargandoPagina
+                    ? null
+                    : () => _cargarPagina(reiniciar: true),
+                icon: const Icon(Icons.more_horiz),
+                label: const Text('Paginación (5)'),
+              ),
+            ],
+          ),
         Expanded(
-          child: indiceSeleccionado == 3
-              ? const MapView()
-              : indiceSeleccionado == 1 || indiceSeleccionado == 2
-              ? StreamBuilder<QuerySnapshot<Perfil>>(
-                stream: indiceSeleccionado == 2
-                ? streamElementosOrdenados
-                : streamElementos,
+          child: _paginando && indiceSeleccionado == 1 && _rangoFechas == null
+              ? _listaDeDocumentos(
+                  _documentosPagina,
+                  cuadricula: cuadricula,
+                  vacio: 'No hay más elementos en esta página',
+                )
+              : StreamBuilder<QuerySnapshot<Elemento>>(
+                  stream: _stream(),
                   builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text('Error al cargar los datos'),
-                      );
-                    }
-
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    final documentos = snapshot.data!.docs;
-
-                    if (documentos.isEmpty) {
-                      return const Center(child: Text('No hay elementos'));
-                    }
-
-                    if (indiceSeleccionado == 2) {
-                      return GridView.builder(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                    if (snapshot.hasError)
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'No se pudieron consultar los elementos. Revisa la conexión y los índices de Firestore.\n${snapshot.error}',
+                          ),
                         ),
-                        itemCount: documentos.length,
-                        itemBuilder: (context, index) {
-                          final elemento = documentos[index].data();
-
-                          return Card(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(elemento.nombre ?? ''),
-                                Text('Edad: ${elemento.edad ?? 0}'),
-                              ],
-                            ),
-                          );
-                        },
                       );
-                    }
-
-                    return ListView(
-                      children: documentos.map((documento) {
-                        final elemento = documento.data();
-                        return ListTile(
-                          title: Text(elemento.nombre ?? ''),
-                          subtitle: Text('Edad: ${elemento.edad ?? 0}'),
-                        );
-                      }).toList(),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      return const Center(child: CircularProgressIndicator());
+                    return _listaDeDocumentos(
+                      snapshot.data?.docs ?? [],
+                      cuadricula: cuadricula,
+                      vacio: 'No hay elementos que coincidan con esta consulta',
                     );
                   },
-                )
-              : Center(
-                  child: Text(
-                    indiceSeleccionado == 0 ? 'INICIO' : 'CUADRÍCULA',
-                  ),
                 ),
         ),
-          TextButton(
+        if (_paginando && indiceSeleccionado == 1 && _rangoFechas == null)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('${_documentosPagina.length} cargados'),
+                const SizedBox(width: 12),
+                if (_hayMas)
+                  FilledButton.tonal(
+                    onPressed: _cargandoPagina ? null : () => _cargarPagina(),
+                    child: Text(
+                      _cargandoPagina ? 'Cargando…' : 'Siguiente página',
+                    ),
+                  ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _paginando = false;
+                    _documentosPagina = [];
+                    _ultimoDocumento = null;
+                  }),
+                  child: const Text('Volver a tiempo real'),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _listaDeDocumentos(
+    List<QueryDocumentSnapshot<Elemento>> docs, {
+    required bool cuadricula,
+    required String vacio,
+  }) {
+    if (docs.isEmpty) return Center(child: Text(vacio));
+    if (cuadricula)
+      return GridView.builder(
+        padding: const EdgeInsets.all(8),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: .82,
+        ),
+        itemCount: docs.length,
+        itemBuilder: (context, index) =>
+            _tarjeta(docs[index].data(), cuadricula: true),
+      );
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 12),
+      itemCount: docs.length,
+      itemBuilder: (context, index) => _tarjeta(docs[index].data()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final titulo = switch (indiceSeleccionado) {
+      0 => 'Elementos cercanos',
+      1 => 'Elementos',
+      2 => 'Cinco edades más altas',
+      _ => 'Mapa',
+    };
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(titulo),
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesión',
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
-              Navigator.pushReplacementNamed(context, '/loginview');
+              if (mounted)
+                Navigator.pushReplacementNamed(context, '/loginview');
             },
-            child: const Text("Cerrar sesión"),
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
+      body: switch (indiceSeleccionado) {
+        0 => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.explore_outlined, size: 64),
+                const SizedBox(height: 12),
+                const Text(
+                  'Comparte elementos con foto y ubicación. Aparecerán en la lista y en el mapa.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _abrirCrear,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Crear elemento'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        1 => _consultaElementos(cuadricula: false),
+        2 => _consultaElementos(cuadricula: true),
+        _ => const MapView(),
+      },
+      floatingActionButton: indiceSeleccionado == 0
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Crear elemento',
+              onPressed: _abrirCrear,
+              child: const Icon(Icons.add),
+            ),
       bottomNavigationBar: BotBarStyle(
         indiceSeleccionado: indiceSeleccionado,
-        alSeleccionar: (indice) {
-          setState(() {
-            indiceSeleccionado = indice;
-          });
-        },
+        alSeleccionar: (indice) => setState(() {
+          indiceSeleccionado = indice;
+          if (indice != 1) _rangoFechas = null;
+        }),
       ),
     );
   }
