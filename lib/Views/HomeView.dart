@@ -16,6 +16,8 @@ class _HomeViewState extends State<HomeView> {
 
   late final streamElementos = FirebaseFirestore.instance
       .collection('Elementos')
+      .where('edad', isGreaterThanOrEqualTo: 0)
+      .where('edad', isLessThanOrEqualTo: 120)
       .withConverter<Perfil>(
     fromFirestore: Perfil.fromFirestore,
     toFirestore: (perfil, _) => perfil.toFirestore(),
