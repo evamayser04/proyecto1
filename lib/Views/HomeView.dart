@@ -32,7 +32,7 @@ class _HomeViewState extends State<HomeView> {
       );
 
   Stream<QuerySnapshot<Elemento>> _stream() {
-    if (_rangoFechas != null) {
+    if (indiceSeleccionado == 1 && _rangoFechas != null) {
       final inicio = DateTime(
         _rangoFechas!.start.year,
         _rangoFechas!.start.month,
@@ -136,13 +136,24 @@ class _HomeViewState extends State<HomeView> {
           onTap: () => _abrirDetalle(elemento),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (foto != null)
-                Expanded(
-                  child: Image.memory(base64Decode(foto), fit: BoxFit.cover),
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                  child: Image.memory(
+                    base64Decode(foto),
+                    height: 190,
+                    fit: BoxFit.cover,
+                  ),
                 )
               else
-                const Expanded(child: Icon(Icons.place_outlined, size: 52)),
+                const SizedBox(
+                  height: 190,
+                  child: Icon(Icons.place_outlined, size: 52),
+                ),
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
@@ -271,8 +282,8 @@ class _HomeViewState extends State<HomeView> {
     if (cuadricula)
       return GridView.builder(
         padding: const EdgeInsets.all(8),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 300,
           childAspectRatio: .82,
         ),
         itemCount: docs.length,
