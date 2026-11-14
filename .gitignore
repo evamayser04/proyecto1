@@ -44,5 +44,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Firebase app-specific configuration (keep local, do not commit)
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+/lib/firebase_options.dart
+
+# Generated report evidence is submitted separately from the source repo
+/output/
+
 # Widget Preview related
 .widget_preview/

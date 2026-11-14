@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /Elementos/{elementoId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.nombre is string
+        && request.resource.data.edad is int
+        && request.resource.data.edad >= 0
+        && request.resource.data.edad <= 120
+        && (!('fotoBase64' in request.resource.data)
+          || request.resource.data.fotoBase64.size() < 307200);
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.edad is int
+        && request.resource.data.edad >= 0
+        && request.resource.data.edad <= 120
+        && (!('fotoBase64' in request.resource.data)
+          || request.resource.data.fotoBase64.size() < 307200);
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+    }
+    match /Perfiles/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

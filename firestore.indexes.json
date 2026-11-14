@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "Elementos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "ownerUid", "order": "ASCENDING"},
+        {"fieldPath": "fechaCreacion", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
