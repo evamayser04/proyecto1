@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:camera/camera.dart' as cam;
 import 'package:proyecto1/FbObjects/Elemento.dart';
 
 const int _limiteFotoBase64 = 300 * 1024;
@@ -96,11 +97,112 @@ class _ElementoFormViewState extends State<ElementoFormView> {
         imageQuality: 95,
       );
       if (seleccion == null) return;
-      final bytes = await seleccion.readAsBytes();
-      setState(() {
-        _comprimiendo = true;
-        _mensaje = 'Comprimiendo foto…';
-      });
+      await _procesarFoto(await seleccion.readAsBytes());
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _comprimiendo = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo cargar o comprimir la foto: $error'),
+        ),
+      );
+    }
+  }
+
+  // En web ImagePicker abre un selector; camera muestra la webcam del ordenador.
+  Future<void> _hacerFoto() async {
+    cam.CameraController? controlador;
+    try {
+      final camaras = await cam.availableCameras();
+      if (camaras.isEmpty) {
+        throw Exception('No se encontró ninguna cámara disponible.');
+      }
+
+      // Inicializar la cámara solicita el permiso en el navegador o Android.
+      final cam.CameraController camara = cam.CameraController(
+        camaras.first,
+        cam.ResolutionPreset.medium,
+        enableAudio: false,
+      );
+      controlador = camara;
+      await camara.initialize();
+      if (!mounted) return;
+
+      final foto = await showDialog<cam.XFile>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Hacer una foto'),
+          content: SizedBox(
+            width: 520,
+            child: AspectRatio(
+              aspectRatio: camara.value.aspectRatio,
+              child: cam.CameraPreview(camara),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                try {
+                  final foto = await camara.takePicture();
+                  if (context.mounted) Navigator.pop(context, foto);
+                } on cam.CameraException catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'No se pudo capturar la foto: ${error.description ?? error.code}',
+                        ),
+                      ),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.camera_alt),
+              label: const Text('Capturar'),
+            ),
+          ],
+        ),
+      );
+      if (foto == null) return;
+
+      await _procesarFoto(await foto.readAsBytes());
+    } on cam.CameraException catch (error) {
+      if (!mounted) return;
+      final permisoDenegado =
+          error.code == 'CameraAccessDenied' ||
+          error.code == 'CameraAccessDeniedWithoutPrompt';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            permisoDenegado
+                ? 'Permiso de cámara denegado. Permítelo en el navegador.'
+                : 'No se pudo abrir la cámara: ${error.description ?? error.code}',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo abrir la cámara: $error')),
+      );
+    } finally {
+      // Liberar la webcam evita que quede encendida al cerrar el diálogo.
+      await controlador?.dispose();
+    }
+  }
+
+  // La galería y la cámara pasan por el mismo compresor y límite de Firestore.
+  Future<void> _procesarFoto(Uint8List bytes) async {
+    if (!mounted) return;
+    setState(() {
+      _comprimiendo = true;
+      _mensaje = 'Comprimiendo foto…';
+    });
+    try {
       final comprimida = await compute(_comprimirFoto, bytes);
       final texto = base64Encode(comprimida);
       if (!mounted) return;
@@ -132,7 +234,12 @@ class _ElementoFormViewState extends State<ElementoFormView> {
               title: const Text('Hacer una foto'),
               onTap: () {
                 Navigator.pop(context);
-                _elegirFoto(ImageSource.camera);
+                if (kIsWeb) {
+                  _hacerFoto();
+                } else {
+                  // En móvil se conserva el selector nativo que ya usaba la app.
+                  _elegirFoto(ImageSource.camera);
+                }
               },
             ),
             ListTile(

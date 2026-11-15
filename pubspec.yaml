@@ -44,6 +44,8 @@ dependencies:
   latlong2: ^0.10.1
   geolocator: ^14.1.1
   image_picker: ^1.2.1
+  # La vista previa permite usar la webcam del ordenador y pedir su permiso en web.
+  camera: ^0.12.2
   image: ^4.7.2
 
 dev_dependencies:

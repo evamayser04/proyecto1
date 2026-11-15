@@ -60,7 +60,7 @@ Un elemento nuevo guarda como propietario el UID autenticado. La pantalla de det
 
 ## Fotos
 
-La cámara o la galería permiten elegir una foto. Se decodifica, se redimensiona y se codifica como JPEG con `compute`; en Android/iOS el trabajo de CPU se realiza fuera del isolate de interfaz y se muestra un indicador mientras se procesa. En Flutter Web `compute` no crea el mismo isolate nativo y puede procesar en el hilo del navegador. Se guarda la cadena Base64 en Firestore y se limita a menos de 300 KB. Conviene comprimir antes de subir: Firestore limita cada documento a 1 MiB y una cadena Base64 ocupa más que los bytes originales. La imagen se muestra en la lista, cuadrícula y detalle.
+La cámara o la galería permiten elegir una foto. En web, `camera` muestra la webcam y solicita permiso al navegador; en Android/iOS se conserva la cámara del selector nativo y la galería sigue usando `image_picker`. Se decodifica, se redimensiona y se codifica como JPEG con `compute`; en Android/iOS el trabajo de CPU se realiza fuera del isolate de interfaz y se muestra un indicador mientras se procesa. En Flutter Web `compute` no crea el mismo isolate nativo y puede procesar en el hilo del navegador. Se guarda la cadena Base64 en Firestore y se limita a menos de 300 KB. Conviene comprimir antes de subir: Firestore limita cada documento a 1 MiB y una cadena Base64 ocupa más que los bytes originales. La imagen se muestra en la lista, cuadrícula y detalle.
 
 Los permisos de cámara y galería requieren las descripciones de uso de iOS en `Info.plist` y el permiso de cámara Android. La galería de Android usa el selector del sistema.
 
@@ -97,14 +97,14 @@ Completar esta tabla con resultados observados en un navegador y en un dispositi
 
 | Caso | Navegador | Android |
 |---|---|---|
-| Registro e inicio con correo y contraseña | Pendiente | Pendiente |
-| Inicio y cancelación de Google | Pendiente | Pendiente |
-| Lista, cuadrícula, filtro por fecha y página siguiente | Pendiente | Pendiente |
-| Crear, editar y borrar propio; rechazo de otro UID | Pendiente | Pendiente |
-| Cámara, galería y foto comprimida bajo 300 KB | Pendiente | Pendiente |
-| Ubicación permitida, denegada, GPS apagado y timeout | Pendiente | Pendiente |
-| Marcador abre detalle; orden «Cerca de mí» | Pendiente | Pendiente |
-| Sin conexión y recuperación al volver la red | Pendiente | Pendiente |
+| Registro e inicio con correo y contraseña | Cuenta visible en Firebase Auth; flujo completo pendiente de verificar | Pendiente |
+| Inicio y cancelación de Google | Proveedor habilitado; cancelar muestra el aviso de error | Pendiente |
+| Lista, cuadrícula, filtro por fecha y página siguiente | Correcto: 20 elementos; filtro 13-15 nov.; cuadrícula y paginación comprobadas | Pendiente |
+| Crear, editar y borrar propio; rechazo de otro UID | Correcto: CRUD propio; otra cuenta no ve Editar/Eliminar | Pendiente |
+| Cámara, galería y foto comprimida bajo 300 KB | Chrome detecta la webcam y solicita permiso; denegarla muestra aviso. Foto de galería comprimida: 19 KB | Pendiente |
+| Ubicación permitida, denegada, GPS apagado y timeout | Permitida y denegada; el mapa sigue funcionando sin ubicación. GPS apagado y timeout pendientes | Pendiente |
+| Marcador abre detalle; orden «Cerca de mí» | Marcador y lista comprobados; distancias casi iguales porque los puntos están juntos | Pendiente |
+| Sin conexión y recuperación al volver la red | Durante la desconexión aparece estado vacío; al reconectar vuelve a cargar la lista | Pendiente |
 | Hosting publicado | Correcto: [proyecto1-da500.web.app](https://proyecto1-da500.web.app) | — |
 
 ## Entrega
