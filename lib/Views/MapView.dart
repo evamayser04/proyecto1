@@ -13,7 +13,7 @@ import 'package:proyecto1/FbObjects/Elemento.dart';
 import 'package:proyecto1/FbObjects/Perfil.dart';
 import 'package:proyecto1/Views/ElementoDetailView.dart';
 
-// Worker isolate: distance calculation and sort stay off the UI isolate.
+// Isolate que calcula y ordena las distancias sin bloquear la interfaz.
 void _workerOrdenarDistancias(List<dynamic> mensaje) {
   final enviar = mensaje[0] as SendPort;
   final latOrigen = mensaje[1] as double;
@@ -86,8 +86,9 @@ class _MapViewState extends State<MapView> {
         return;
       }
       var permiso = await Geolocator.checkPermission();
-      if (permiso == LocationPermission.denied)
+      if (permiso == LocationPermission.denied) {
         permiso = await Geolocator.requestPermission();
+      }
       if (permiso == LocationPermission.denied ||
           permiso == LocationPermission.deniedForever) {
         _ponerAviso(
@@ -175,38 +176,41 @@ class _MapViewState extends State<MapView> {
     try {
       List<int> indices;
       if (kIsWeb) {
-        // Web runs the same Haversine calculation cooperatively; browser builds do not
-        // expose native Dart worker isolates in the same way as Android/iOS.
-        final valores = <(int, double)>[];
+        // En web se calcula por bloques y se cede tiempo al navegador.
+        final valores = <MapEntry<int, double>>[];
         for (var i = 0; i < conPosicion.length; i++) {
           final p = conPosicion[i].data().posicion!;
-          valores.add((
-            i,
-            Geolocator.distanceBetween(
-              origen.latitude,
-              origen.longitude,
-              p.latitude,
-              p.longitude,
+          valores.add(
+            MapEntry(
+              i,
+              Geolocator.distanceBetween(
+                origen.latitude,
+                origen.longitude,
+                p.latitude,
+                p.longitude,
+              ),
             ),
-          ));
+          );
           if (i % 10 == 0) {
-            if (mounted)
+            if (mounted) {
               setState(
                 () => _progresoOrden =
                     (i + 1) / (conPosicion.isEmpty ? 1 : conPosicion.length),
               );
+            }
             await Future<void>.delayed(Duration.zero);
           }
         }
-        valores.sort((a, b) => a.$2.compareTo(b.$2));
-        indices = valores.map((v) => v.$1).toList();
+        valores.sort((a, b) => a.value.compareTo(b.value));
+        indices = valores.map((v) => v.key).toList();
       } else {
         final receive = ReceivePort();
         final done = Completer<List<int>>();
         final sub = receive.listen((dynamic msg) {
           if (msg is! List || msg.isEmpty) return;
-          if (msg[0] == 'progreso' && mounted)
+          if (msg[0] == 'progreso' && mounted) {
             setState(() => _progresoOrden = msg[1] as double);
+          }
           if (msg[0] == 'resultado' && !done.isCompleted) {
             done.complete(
               (msg[1] as List).map<int>((r) => (r as List)[0].toInt()).toList(),
@@ -230,10 +234,11 @@ class _MapViewState extends State<MapView> {
         await sub.cancel();
         receive.close();
       }
-      if (mounted)
+      if (mounted) {
         setState(
           () => _ordenCercania = [for (final i in indices) conPosicion[i]],
         );
+      }
     } catch (_) {
       _ponerAviso('No se pudo ordenar por distancia.');
     } finally {
@@ -334,8 +339,9 @@ class _MapViewState extends State<MapView> {
                 initialZoom: _posicionUsuario == null ? 5 : 14,
                 onMapReady: () {
                   _mapaListo = true;
-                  if (_posicionUsuario != null)
+                  if (_posicionUsuario != null) {
                     _mapController.move(_posicionUsuario!, 14);
+                  }
                 },
               ),
               children: [
@@ -345,10 +351,24 @@ class _MapViewState extends State<MapView> {
                 ),
                 MarkerLayer(
                   markers: [
+                    if (_posicionUsuario != null)
+                      Marker(
+                        point: _posicionUsuario!,
+                        width: 42,
+                        height: 42,
+                        child: const Icon(
+                          Icons.my_location,
+                          color: Colors.blue,
+                          size: 32,
+                        ),
+                      ),
                     for (final doc in docsMarcador)
-                      if (doc.data().posicion case final p?)
+                      if (doc.data().posicion != null)
                         Marker(
-                          point: LatLng(p.latitude, p.longitude),
+                          point: LatLng(
+                            doc.data().posicion!.latitude,
+                            doc.data().posicion!.longitude,
+                          ),
                           width: 46,
                           height: 54,
                           child: Tooltip(
@@ -363,21 +383,10 @@ class _MapViewState extends State<MapView> {
                             ),
                           ),
                         ),
-                    if (_posicionUsuario case final p?)
-                      Marker(
-                        point: p,
-                        width: 42,
-                        height: 42,
-                        child: const Icon(
-                          Icons.my_location,
-                          color: Colors.blue,
-                          size: 32,
-                        ),
-                      ),
                   ],
                 ),
                 RichAttributionWidget(
-                  alignment: AttributionAlignment.bottomRight,
+                  alignment: AttributionAlignment.bottomLeft,
                   attributions: const [
                     TextSourceAttribution('© OpenStreetMap contributors'),
                   ],
@@ -386,7 +395,7 @@ class _MapViewState extends State<MapView> {
             );
           },
         ),
-        if (_aviso case final aviso?)
+        if (_aviso != null)
           Positioned(
             top: 12,
             left: 12,
@@ -396,7 +405,7 @@ class _MapViewState extends State<MapView> {
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.all(10),
-                child: Text(aviso),
+                child: Text(_aviso!),
               ),
             ),
           ),

@@ -76,11 +76,12 @@ class _HomeViewState extends State<HomeView> {
       lastDate: DateTime(hoy.year + 2),
       initialDateRange: _rangoFechas,
     );
-    if (elegido != null)
+    if (elegido != null) {
       setState(() {
         _rangoFechas = elegido;
         _paginando = false;
       });
+    }
   }
 
   Future<void> _cargarPagina({bool reiniciar = false}) async {
@@ -89,8 +90,9 @@ class _HomeViewState extends State<HomeView> {
       Query<Elemento> consulta = _elementos
           .orderBy('edad', descending: true)
           .limit(5);
-      if (!reiniciar && _ultimoDocumento != null)
+      if (!reiniciar && _ultimoDocumento != null) {
         consulta = consulta.startAfterDocument(_ultimoDocumento!);
+      }
       final resultado = await consulta
           .get(); // Paginación puntual: get + startAfterDocument.
       setState(() {
@@ -98,16 +100,19 @@ class _HomeViewState extends State<HomeView> {
         _documentosPagina = reiniciar
             ? resultado.docs
             : [..._documentosPagina, ...resultado.docs];
-        if (resultado.docs.isNotEmpty) _ultimoDocumento = resultado.docs.last;
+        if (resultado.docs.isNotEmpty) {
+          _ultimoDocumento = resultado.docs.last;
+        }
         _hayMas = resultado.docs.length == 5;
       });
     } on FirebaseException catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('No se pudo cargar la página (${error.code}).'),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _cargandoPagina = false);
     }
@@ -224,7 +229,7 @@ class _HomeViewState extends State<HomeView> {
               : StreamBuilder<QuerySnapshot<Elemento>>(
                   stream: _stream(),
                   builder: (context, snapshot) {
-                    if (snapshot.hasError)
+                    if (snapshot.hasError) {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -233,8 +238,10 @@ class _HomeViewState extends State<HomeView> {
                           ),
                         ),
                       );
-                    if (snapshot.connectionState == ConnectionState.waiting)
+                    }
+                    if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
+                    }
                     return _listaDeDocumentos(
                       snapshot.data?.docs ?? [],
                       cuadricula: cuadricula,
@@ -278,8 +285,10 @@ class _HomeViewState extends State<HomeView> {
     required bool cuadricula,
     required String vacio,
   }) {
-    if (docs.isEmpty) return Center(child: Text(vacio));
-    if (cuadricula)
+    if (docs.isEmpty) {
+      return Center(child: Text(vacio));
+    }
+    if (cuadricula) {
       return GridView.builder(
         padding: const EdgeInsets.all(8),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -290,6 +299,7 @@ class _HomeViewState extends State<HomeView> {
         itemBuilder: (context, index) =>
             _tarjeta(docs[index].data(), cuadricula: true),
       );
+    }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 12),
       itemCount: docs.length,
@@ -299,12 +309,49 @@ class _HomeViewState extends State<HomeView> {
 
   @override
   Widget build(BuildContext context) {
-    final titulo = switch (indiceSeleccionado) {
-      0 => 'Elementos cercanos',
-      1 => 'Elementos',
-      2 => 'Cinco edades más altas',
-      _ => 'Mapa',
-    };
+    String titulo;
+    if (indiceSeleccionado == 0) {
+      titulo = 'Elementos cercanos';
+    } else if (indiceSeleccionado == 1) {
+      titulo = 'Elementos';
+    } else if (indiceSeleccionado == 2) {
+      titulo = 'Cinco edades más altas';
+    } else {
+      titulo = 'Mapa';
+    }
+
+    Widget contenido;
+    if (indiceSeleccionado == 0) {
+      contenido = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.explore_outlined, size: 64),
+              const SizedBox(height: 12),
+              const Text(
+                'Comparte elementos con foto y ubicación. Aparecerán en la lista y en el mapa.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _abrirCrear,
+                icon: const Icon(Icons.add),
+                label: const Text('Crear elemento'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (indiceSeleccionado == 1) {
+      contenido = _consultaElementos(cuadricula: false);
+    } else if (indiceSeleccionado == 2) {
+      contenido = _consultaElementos(cuadricula: true);
+    } else {
+      contenido = const MapView();
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(titulo),
@@ -312,41 +359,18 @@ class _HomeViewState extends State<HomeView> {
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: () async {
+              final navegador = Navigator.of(context);
               await FirebaseAuth.instance.signOut();
-              if (mounted)
-                Navigator.pushReplacementNamed(context, '/loginview');
+              if (!mounted) {
+                return;
+              }
+              navegador.pushReplacementNamed('/loginview');
             },
             icon: const Icon(Icons.logout),
           ),
         ],
       ),
-      body: switch (indiceSeleccionado) {
-        0 => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.explore_outlined, size: 64),
-                const SizedBox(height: 12),
-                const Text(
-                  'Comparte elementos con foto y ubicación. Aparecerán en la lista y en el mapa.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _abrirCrear,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Crear elemento'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        1 => _consultaElementos(cuadricula: false),
-        2 => _consultaElementos(cuadricula: true),
-        _ => const MapView(),
-      },
+      body: contenido,
       floatingActionButton: indiceSeleccionado == 0
           ? null
           : FloatingActionButton(
