@@ -34,9 +34,7 @@ La consola debe tener habilitados correo/contraseña y Google. Para Android, rev
 - `ios/Runner/GoogleService-Info.plist` (si se genera)
 - `lib/firebase_options.dart`
 
-Comprueba `.gitignore` y el panel de control de versiones antes de hacer commit. En este checkout algunos de esos archivos ya están seguidos por Git; añadirlos a `.gitignore` no deja de versionarlos por sí solo. Hay que quitarlos del seguimiento desde Android Studio conservando la copia local y verificar que la app sigue configurada en el equipo.
-
-En Android Studio, abre la pestaña Terminal y ejecuta una sola vez `git rm --cached android/app/google-services.json lib/firebase_options.dart`. El comando quita esos archivos del repositorio en el siguiente commit, pero deja intactas las copias locales; después crea el commit desde la ventana Commit.
+Los archivos de configuración específicos se excluyen mediante `.gitignore`; las copias locales se mantienen en el equipo de desarrollo y no deben subirse al repositorio.
 
 ## Firestore: datos y consultas
 
@@ -78,11 +76,11 @@ La lista «Cerca de mí» calcula la distancia con la fórmula de Haversine y or
 
 ## Seguridad
 
-Las reglas versionadas en `firestore.rules` permiten leer elementos solo con sesión iniciada, crear documentos asignados al UID actual y actualizar o borrar solo documentos cuyo propietario siga siendo el mismo. El perfil solo es accesible para el UID dueño. Las reglas e índices **aún deben publicarse en Firebase Console o con Firebase CLI** para surtir efecto en el proyecto remoto.
+Las reglas versionadas en `firestore.rules` permiten leer elementos solo con sesión iniciada, crear documentos asignados al UID actual y actualizar o borrar solo documentos cuyo propietario siga siendo el mismo. El perfil solo es accesible para el UID dueño. Las reglas e índices se desplegaron en Firebase el 15 de noviembre de 2026.
 
 ## Hosting
 
-La configuración de Hosting está preparada en `firebase.json`, pero el despliegue y la comprobación final requieren iniciar sesión con la cuenta propietaria de Firebase:
+La app web está publicada en Firebase Hosting. Para generar y publicar una nueva versión:
 
 ```sh
 flutter build web
@@ -91,7 +89,7 @@ firebase use proyecto1-da500
 firebase deploy --only hosting,firestore:rules,firestore:indexes
 ```
 
-URL pública: **pendiente del primer despliegue**.
+URL pública: [https://proyecto1-da500.web.app](https://proyecto1-da500.web.app).
 
 ## Pruebas de entrega
 
@@ -107,11 +105,11 @@ Completar esta tabla con resultados observados en un navegador y en un dispositi
 | Ubicación permitida, denegada, GPS apagado y timeout | Pendiente | Pendiente |
 | Marcador abre detalle; orden «Cerca de mí» | Pendiente | Pendiente |
 | Sin conexión y recuperación al volver la red | Pendiente | Pendiente |
-| Hosting publicado | URL pendiente | — |
+| Hosting publicado | Correcto: [proyecto1-da500.web.app](https://proyecto1-da500.web.app) | — |
 
 ## Entrega
 
-Antes de entregar, publicar reglas e índices, cargar al menos 20 documentos adecuados para las consultas, ejecutar las pruebas reales, sustituir los campos pendientes de este README, desplegar Hosting y guardar capturas propias en el PDF breve. Etiquetar el commit final como `fase-1b` y subir el repositorio y PDF según las instrucciones del aula.
+Antes de entregar, cargar al menos 20 documentos adecuados para las consultas, ejecutar las pruebas reales, completar los resultados pendientes de este README y guardar capturas propias en el PDF breve. Etiquetar el commit final como `fase-1b` y subir el repositorio y PDF según las instrucciones del aula.
 
 ## Uso de IA
 
