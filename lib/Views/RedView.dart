@@ -61,13 +61,11 @@ class _RedViewState extends State<RedView> {
       _mensaje = 'Consultando 20 álbumes con K=$k…';
     });
     try {
-      final resultado = await _servicio.cargarLote(
-        k: k,
-        registrar: _registrar,
-      );
+      final resultado = await _servicio.cargarLote(k: k, registrar: _registrar);
       if (!mounted) return;
       setState(() {
-        _mensaje = 'K=${resultado.concurrencia}: '
+        _mensaje =
+            'K=${resultado.concurrencia}: '
             '${resultado.correctas} correctas, ${resultado.fallidas} fallidas, '
             '${resultado.fotos} fotos, ${resultado.tiempo.inMilliseconds} ms.';
       });
@@ -98,6 +96,29 @@ class _RedViewState extends State<RedView> {
     }
   }
 
+  Future<void> _probarDuplicados100() async {
+    setState(() {
+      _cargando = true;
+      _mensaje = 'Ejecutando 100 comparaciones; pueden tardar unos segundos…';
+    });
+    try {
+      final resultado = await _servicio.probarDuplicados100(
+        registrar: _registrar,
+      );
+      if (mounted) {
+        setState(() {
+          _mensaje =
+              '100 rondas: ${resultado.peticionesSinProteccion} HTTP '
+              'sin protección y ${resultado.peticionesCompartidas} compartidas.';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _mensaje = 'Error en las 100 rondas: $error');
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
   Future<void> _probarFallo() async {
     setState(() {
       _cargando = true;
@@ -116,7 +137,9 @@ class _RedViewState extends State<RedView> {
   void _salirMientrasSincroniza() {
     _cola.iniciarSincronizacionFondo();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sincronización iniciada; continúa en segundo plano.')),
+      const SnackBar(
+        content: Text('Sincronización iniciada; continúa en segundo plano.'),
+      ),
     );
     // La cola es de aplicación, por eso sigue aunque se cierre esta pantalla.
     Future.delayed(const Duration(milliseconds: 400), () {
@@ -147,16 +170,23 @@ class _RedViewState extends State<RedView> {
             child: ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                const Text('JSON e isolate', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'JSON e isolate',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Wrap(
                   spacing: 8,
                   children: [
                     ElevatedButton(
-                      onPressed: _cargando ? null : () => _cargarFotos(usarIsolate: false),
+                      onPressed: _cargando
+                          ? null
+                          : () => _cargarFotos(usarIsolate: false),
                       child: const Text('JSON normal'),
                     ),
                     ElevatedButton(
-                      onPressed: _cargando ? null : () => _cargarFotos(usarIsolate: true),
+                      onPressed: _cargando
+                          ? null
+                          : () => _cargarFotos(usarIsolate: true),
                       child: const Text('JSON con isolate'),
                     ),
                   ],
@@ -168,7 +198,10 @@ class _RedViewState extends State<RedView> {
                   Text('Peticiones HTTP totales: ${_servicio.peticionesHttp}'),
                 ],
                 const Divider(),
-                const Text('Pool concurrente: 20 álbumes', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Pool concurrente: 20 álbumes',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Wrap(
                   spacing: 6,
                   children: [1, 4, 8, 16].map((k) {
@@ -183,36 +216,56 @@ class _RedViewState extends State<RedView> {
                   child: const Text('Forzar fallo y registrar reintentos'),
                 ),
                 const Divider(),
-                const Text('Llamadas duplicadas', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Llamadas duplicadas',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Wrap(
                   spacing: 8,
                   children: [
                     ElevatedButton(
-                      onPressed: _cargando ? null : () => _probarDuplicado(false),
+                      onPressed: _cargando
+                          ? null
+                          : () => _probarDuplicado(false),
                       child: const Text('Duplicado sin protección'),
                     ),
                     ElevatedButton(
-                      onPressed: _cargando ? null : () => _probarDuplicado(true),
+                      onPressed: _cargando
+                          ? null
+                          : () => _probarDuplicado(true),
                       child: const Text('Duplicado compartido'),
                     ),
                   ],
                 ),
+                ElevatedButton(
+                  onPressed: _cargando ? null : _probarDuplicados100,
+                  child: const Text('Comparar duplicados (100 rondas)'),
+                ),
                 const Divider(),
-                const Text('Prioridades', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Prioridades',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 ElevatedButton(
                   onPressed: _cola.demostrarPrioridad,
                   child: const Text('Encolar fondo y petición de usuario'),
+                ),
+                ElevatedButton(
+                  onPressed: _cola.demostrarEquidad,
+                  child: const Text('Probar equidad de la cola'),
                 ),
                 ElevatedButton(
                   onPressed: _salirMientrasSincroniza,
                   child: const Text('Iniciar sync y salir de esta pantalla'),
                 ),
                 const Text(
-                  'La prioridad estricta puede retrasar el trabajo de fondo si llegan '
-                  'peticiones de usuario continuamente.',
+                  'El fondo avanza como máximo tras tres peticiones de usuario.',
                 ),
                 const Divider(),
-                Text('Trazas (${_trazas.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  'Trazas (${_trazas.length})',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 ElevatedButton.icon(
                   onPressed: _trazas.isEmpty
                       ? null
@@ -222,7 +275,11 @@ class _RedViewState extends State<RedView> {
                           );
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Trazas copiadas. Pégalas en docs/ut02/trazas.md.')),
+                              const SnackBar(
+                                content: Text(
+                                  'Trazas copiadas. Pégalas en docs/ut02/trazas.md.',
+                                ),
+                              ),
                             );
                           }
                         },
@@ -235,7 +292,8 @@ class _RedViewState extends State<RedView> {
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: ListView.builder(
                     itemCount: _trazas.length,
-                    itemBuilder: (context, index) => SelectableText(_trazas[index]),
+                    itemBuilder: (context, index) =>
+                        SelectableText(_trazas[index]),
                   ),
                 ),
               ],

@@ -23,6 +23,7 @@ class ColaPeticiones {
   final List<String> historial = [];
   final StreamController<String> _eventos = StreamController.broadcast();
   int _orden = 0;
+  int _usuariosSeguidos = 0;
   bool _procesando = false;
 
   Stream<String> get eventos => _eventos.stream;
@@ -44,6 +45,18 @@ class ColaPeticiones {
     }
   }
 
+  // Deja pasar una tarea de fondo como máximo tras tres tareas de usuario.
+  void demostrarEquidad() {
+    final tareas = <Future<void>>[];
+    for (var album = 1; album <= 3; album++) {
+      tareas.add(_encolar('equidad-fondo-$album', album, 1));
+    }
+    for (var album = 16; album <= 25; album++) {
+      tareas.add(_encolar('equidad-usuario-$album', album, 0));
+    }
+    unawaited(Future.wait<void>(tareas));
+  }
+
   Future<void> _encolar(String id, int album, int prioridad) {
     final trabajo = _TrabajoRed(id, album, prioridad, _orden++);
     _pendientes.add(trabajo);
@@ -62,7 +75,18 @@ class ColaPeticiones {
         final porPrioridad = a.prioridad.compareTo(b.prioridad);
         return porPrioridad != 0 ? porPrioridad : a.orden.compareTo(b.orden);
       });
-      final trabajo = _pendientes.removeAt(0);
+      // Cada tres trabajos de usuario, damos paso al fondo para evitar inanición.
+      final hayFondo = _pendientes.any((trabajo) => trabajo.prioridad > 0);
+      final indiceFondo = _pendientes.indexWhere(
+        (trabajo) => trabajo.prioridad > 0,
+      );
+      final indice = hayFondo && _usuariosSeguidos >= 3 ? indiceFondo : 0;
+      final trabajo = _pendientes.removeAt(indice);
+      if (trabajo.prioridad == 0) {
+        _usuariosSeguidos++;
+      } else {
+        _usuariosSeguidos = 0;
+      }
       _registrar('${_hora()} id=${trabajo.id} estado=running');
       try {
         final respuesta = await _cliente.get(
@@ -82,6 +106,7 @@ class ColaPeticiones {
       }
     }
     _procesando = false;
+    _usuariosSeguidos = 0;
   }
 
   void _registrar(String mensaje) {

@@ -14,3 +14,11 @@ La autora debe revisar el código, comprenderlo y comprobar personalmente el com
 - **Cambios aceptados y motivo:** se añadieron esos componentes y el acceso a la pantalla desde `HomeView` para concentrar las demostraciones de UT02 en la aplicación existente. Se usan datos públicos de prueba, sin claves ni datos personales.
 - **Estado de comprobación:** pendiente de ejecutar y recoger medidas reales. La compilación de Windows se interrumpió por falta de espacio en C:, así que los tiempos y trazas no se consideran resultados hasta que la autora los ejecute y los archive en `docs/ut02/trazas.md`.
 - **Pendiente/resuelto manualmente:** ejecutar las demostraciones, guardar sus trazas y medidas reales, completar el informe de hasta tres páginas y crear los commits/push de UT02 desde Android Studio.
+
+### Ampliación de pruebas UT02
+
+- **Herramienta y finalidad:** ChatGPT/Codex, para completar el recuento repetido de llamadas duplicadas y evitar que la cola deje el trabajo de fondo sin atender.
+- **Petición realizada:** «intentemoslo hacer rapidamente» y «lo que se puede hacer antes hagamoslo ya».
+- **Respuesta y resultado:** se añadió una comparación de 100 rondas por modo (sin protección y compartiendo el `Future`) y una regla que atiende una tarea de fondo tras un máximo de tres tareas de usuario consecutivas.
+- **Cambios aceptados y motivo:** se añadieron dos botones de demostración en `RedView`, manteniendo la estructura existente. La cola conserva prioridad de usuario y añade un límite de espera para el fondo.
+- **Estado de comprobación:** análisis estático sin errores; quedan avisos informativos preexistentes. Falta ejecutar ambas demostraciones en Chrome y guardar sus contadores y trazas. La prueba nativa de `Isolate.run` sigue pendiente porque el emulador no se conecta.

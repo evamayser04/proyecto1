@@ -36,6 +36,18 @@ class ResultadoLote {
   });
 }
 
+class ResultadoDuplicados {
+  final int rondas;
+  final int peticionesSinProteccion;
+  final int peticionesCompartidas;
+
+  ResultadoDuplicados({
+    required this.rondas,
+    required this.peticionesSinProteccion,
+    required this.peticionesCompartidas,
+  });
+}
+
 class RedService {
   final http.Client _cliente = http.Client();
   final Map<String, Future<List<FotoRemota>>> _peticionesEnCurso = {};
@@ -85,6 +97,62 @@ class RedService {
       'peticionesEjecutadas=$ejecutadas',
     );
     return ejecutadas;
+  }
+
+  // Repite cada caso 100 veces para comparar los recuentos que pide la actividad.
+  Future<ResultadoDuplicados> probarDuplicados100({
+    RegistroRed? registrar,
+  }) async {
+    final inicioSinProteccion = _peticionesHttp;
+    for (var inicio = 0; inicio < 100; inicio += 5) {
+      final pruebas = <Future<void>>[];
+      for (var ronda = inicio; ronda < inicio + 5; ronda++) {
+        final album = ronda + 1;
+        pruebas.add(() async {
+          await Future.wait([
+            _obtenerAlbum(album, deduplicar: false),
+            _obtenerAlbum(album, deduplicar: false),
+          ]);
+        }());
+      }
+      await Future.wait(pruebas);
+      registrar?.call(
+        '${_hora()} id=duplicados-100 modo=sin-proteccion '
+        'progreso=${inicio + 5}/100',
+      );
+    }
+    final peticionesSinProteccion = _peticionesHttp - inicioSinProteccion;
+
+    final inicioCompartidas = _peticionesHttp;
+    for (var inicio = 0; inicio < 100; inicio += 5) {
+      final pruebas = <Future<void>>[];
+      for (var ronda = inicio; ronda < inicio + 5; ronda++) {
+        final album = ronda + 1;
+        pruebas.add(() async {
+          await Future.wait([
+            _obtenerAlbum(album, deduplicar: true),
+            _obtenerAlbum(album, deduplicar: true),
+          ]);
+        }());
+      }
+      await Future.wait(pruebas);
+      registrar?.call(
+        '${_hora()} id=duplicados-100 modo=compartido '
+        'progreso=${inicio + 5}/100',
+      );
+    }
+    final peticionesCompartidas = _peticionesHttp - inicioCompartidas;
+
+    registrar?.call(
+      '${_hora()} id=duplicados-100 rondasPorModo=100 '
+      'peticionesSin=$peticionesSinProteccion '
+      'peticionesCompartidas=$peticionesCompartidas',
+    );
+    return ResultadoDuplicados(
+      rondas: 100,
+      peticionesSinProteccion: peticionesSinProteccion,
+      peticionesCompartidas: peticionesCompartidas,
+    );
   }
 
   Future<List<FotoRemota>> _obtenerAlbum(
@@ -190,7 +258,9 @@ class RedService {
   // Ruta inexistente: fuerza un HTTP 404 y muestra reintentos con espera creciente.
   Future<void> provocarFallo({required RegistroRed registrar}) async {
     for (var intento = 1; intento <= 3; intento++) {
-      registrar('${_hora()} id=fallo-controlado estado=running intento=$intento');
+      registrar(
+        '${_hora()} id=fallo-controlado estado=running intento=$intento',
+      );
       var estado = 'sin respuesta';
       try {
         final respuesta = await _cliente.get(

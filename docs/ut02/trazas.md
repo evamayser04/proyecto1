@@ -81,6 +81,11 @@ y una al compartir el `Future` que ya estaba en curso.
 2026-11-29T22:44:00.540 id=duplicado deduplicar=true peticionesEjecutadas=1
 ```
 
+La pantalla incorpora además una prueba de 100 rondas por modo. Para no
+confundir rondas simultáneas del mismo recurso, cada ronda usa un álbum distinto
+y se ejecutan lotes de cinco rondas. La traza final informa del total HTTP de
+ambos modos. Esta prueba ampliada aún debe ejecutarse y sus cifras añadirse aquí.
+
 ## Prioridad y sincronización al salir de la pantalla
 
 La petición de usuario se encoló después de cinco tareas de fondo y, aun así,
@@ -139,4 +144,9 @@ pantalla y las tareas `sync-*` terminaron con HTTP 200.
 ```
 
 Con prioridad estricta, una secuencia continua de peticiones de usuario puede
-posponer indefinidamente el trabajo de fondo (inanición).
+posponer indefinidamente el trabajo de fondo (inanición). Se cambió la cola:
+ahora deja pasar una petición de fondo tras un máximo de tres peticiones de
+usuario consecutivas, mientras haya trabajo de fondo pendiente. El botón
+"Probar equidad de la cola" prepara diez solicitudes de usuario y tres de fondo
+para observar la regla. Falta ejecutar esta demostración y pegar aquí la traza
+real.
