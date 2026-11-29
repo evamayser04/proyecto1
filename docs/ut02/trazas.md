@@ -83,8 +83,13 @@ y una al compartir el `Future` que ya estaba en curso.
 
 La pantalla incorpora además una prueba de 100 rondas por modo. Para no
 confundir rondas simultáneas del mismo recurso, cada ronda usa un álbum distinto
-y se ejecutan lotes de cinco rondas. La traza final informa del total HTTP de
-ambos modos. Esta prueba ampliada aún debe ejecutarse y sus cifras añadirse aquí.
+y se ejecutan lotes de cinco rondas. Ejecutada en Chrome el 29/11/2026, terminó
+con 200 peticiones HTTP sin protección y 100 compartidas. La captura muestra el
+avance 50/100 a 100/100 del modo compartido y el recuento final.
+
+```text
+2026-11-29T23:58:57.813 id=duplicados-100 rondasPorModo=100 peticionesSin=200 peticionesCompartidas=100
+```
 
 ## Prioridad y sincronización al salir de la pantalla
 
@@ -143,10 +148,24 @@ pantalla y las tareas `sync-*` terminaron con HTTP 200.
 2026-11-29T22:45:40.497 id=sync-15 estado=done status=200
 ```
 
-Con prioridad estricta, una secuencia continua de peticiones de usuario puede
-posponer indefinidamente el trabajo de fondo (inanición). Se cambió la cola:
-ahora deja pasar una petición de fondo tras un máximo de tres peticiones de
-usuario consecutivas, mientras haya trabajo de fondo pendiente. El botón
-"Probar equidad de la cola" prepara diez solicitudes de usuario y tres de fondo
-para observar la regla. Falta ejecutar esta demostración y pegar aquí la traza
-real.
+La cola deja pasar una petición de fondo tras un máximo de tres peticiones de
+usuario consecutivas, mientras haya trabajo de fondo pendiente. La prueba en
+Chrome el 29/11/2026 encoló diez trabajos de usuario y tres de fondo; los trabajos
+observados finalizaron con HTTP 200. La regla evita la inanición mientras haya
+trabajos de fondo en cola. La prioridad estricta sigue pudiendo retrasar el fondo
+hasta tres trabajos de usuario por cada turno de fondo.
+
+```text
+2026-11-29T23:59:28.122 id=equidad-fondo-2 estado=running
+2026-11-29T23:59:28.242 id=equidad-fondo-2 estado=done status=200
+2026-11-29T23:59:28.242 id=equidad-usuario-22 estado=running
+2026-11-29T23:59:28.398 id=equidad-usuario-22 estado=done status=200
+2026-11-29T23:59:28.398 id=equidad-usuario-23 estado=running
+2026-11-29T23:59:28.556 id=equidad-usuario-23 estado=done status=200
+2026-11-29T23:59:28.557 id=equidad-usuario-24 estado=running
+2026-11-29T23:59:28.572 id=equidad-usuario-24 estado=done status=200
+2026-11-29T23:59:28.572 id=equidad-fondo-3 estado=running
+2026-11-29T23:59:28.724 id=equidad-fondo-3 estado=done status=200
+2026-11-29T23:59:28.725 id=equidad-usuario-25 estado=running
+2026-11-29T23:59:28.740 id=equidad-usuario-25 estado=done status=200
+```
