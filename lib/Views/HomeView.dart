@@ -8,6 +8,7 @@ import 'package:proyecto1/Views/ElementoDetailView.dart';
 import 'package:proyecto1/Views/ElementoFormView.dart';
 import 'package:proyecto1/Views/MapView.dart';
 import 'package:proyecto1/insLib/BotBarStyle.dart';
+import 'package:proyecto1/Views/RedView.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -356,6 +357,18 @@ class _HomeViewState extends State<HomeView> {
       appBar: AppBar(
         title: Text(titulo),
         actions: [
+          IconButton(
+            tooltip: 'Prueba HTTP e isolate',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const RedView(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.cloud_download),
+          ),
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: () async {
