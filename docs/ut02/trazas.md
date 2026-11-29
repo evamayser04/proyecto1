@@ -1,20 +1,41 @@
 # Evidencias y trazas reales de UT02
 
-Ejecución realizada en Chrome el 29/11/2026. Los tiempos dependen de la red y
-del equipo; son los valores mostrados por esa ejecución. Chrome permite probar
-HTTP, JSON, concurrencia y colas, pero no demuestra la ejecución en un isolate
-nativo.
+Las pruebas HTTP, JSON normal, concurrencia y cola se realizaron en Chrome el
+29/11/2026. Los tiempos dependen de la red y del equipo. La prueba nativa de
+Isolate.run se realizó el 30/11/2026 en Dart VM de Windows.
 
 ## Descarga HTTP y conversión JSON
 
 | Modo | Fotos | HTTP | Conversión JSON | Peticiones |
 | --- | ---: | ---: | ---: | ---: |
 | JSON normal (Chrome) | 5000 | 249 ms | 15 ms | 1 |
-| Isolate.run nativo | pendiente de probar en Windows o Android | — | — | — |
+| Isolate.run, Dart VM Windows | 5000 registros sintéticos | — | 65 ms | — |
 
 `await` espera la operación de red, que es I/O. `Isolate.run` se usa para el
-parseo JSON, que consume CPU; la fila nativa queda pendiente porque la
-compilación Windows se detuvo al agotarse el espacio en disco.
+parseo JSON, que consume CPU. La medición nativa valida el decodificador del
+proyecto con datos sintéticos, no la descarga HTTP de Chrome.
+
+## Comprobación nativa de Isolate.run
+
+Se ejecutó `decodificarFotos`, la misma función que usa `RedService`, dentro de
+`Isolate.run` en Dart VM nativa de Windows. El JSON sintético contenía 5000
+registros. La llamada devolvió 5000 fotos en 65 ms y un temporizador de 1 ms en
+el isolate principal registró 7 pulsos durante el parseo. `Isolate.run` devolvió
+el resultado y terminó el isolate de trabajo.
+
+```text
+Destino: Dart VM nativa de Windows
+Fotos decodificadas: 5000
+Parseo en Isolate.run: 65 ms
+Pulsos del event loop principal durante el parseo: 7
+Isolate.run terminó y devolvió el resultado.
+```
+
+Esto confirma la ejecución nativa y que el event loop de Dart pudo avanzar. No
+demuestra una animación dentro de la ventana Flutter ni cerrar esa pantalla
+durante el parseo. La compilación Flutter de Windows no generó la aplicación:
+CMake no pudo extraer el SDK C++ de Firebase. Se borró la carpeta `build`
+generada por ese intento y se recuperó espacio en disco.
 
 ## Pool concurrente de 20 álbumes
 

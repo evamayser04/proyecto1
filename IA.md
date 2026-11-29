@@ -12,8 +12,8 @@ La autora debe revisar el código, comprenderlo y comprobar personalmente el com
 - **Petición realizada:** «Actividad individual de la UT02 (isolates), sobre tu proyecto: peticiones HTTP a una API o a una Cloud Function, JSON, peticiones concurrentes, llamadas duplicadas y prioridades. Todo gratuito: la Cloud Function en el emulador de Firebase, o una API pública sin clave. Qué se entrega: el enlace a la rama o a la petición de cambios del repositorio del proyecto en el cuadro de texto, y el informe en PDF (máximo tres páginas). El repositorio lleva el fichero IA.md en la raíz.»
 - **Respuesta y resultado:** se eligió JSONPlaceholder y se generaron borradores de `FotoRemota`, `RedService`, `ColaPeticiones` y `RedView`. El servicio separa el tiempo HTTP del parseo JSON, ofrece `Isolate.run`, limita las descargas a K trabajadores, registra reintentos y comparte peticiones idénticas mientras siguen en curso. La cola guarda trazas en memoria de aplicación para que la sincronización continúe al salir de la pantalla.
 - **Cambios aceptados y motivo:** se añadieron esos componentes y el acceso a la pantalla desde `HomeView` para concentrar las demostraciones de UT02 en la aplicación existente. Se usan datos públicos de prueba, sin claves ni datos personales.
-- **Estado de comprobación:** las medidas y trazas de Chrome están recogidas en `docs/ut02/trazas.md`. La validación nativa de `Isolate.run` sigue pendiente: Windows se interrumpió al quedarse sin espacio y el emulador Android quedó offline.
-- **Pendiente/resuelto manualmente:** comprobar `Isolate.run` y la respuesta de la interfaz en un destino nativo, si se consigue iniciar; entregar el informe PDF y el enlace de la rama.
+- **Estado de comprobación:** las medidas y trazas de Chrome están recogidas en `docs/ut02/trazas.md`. `Isolate.run` y el avance del event loop se probaron en Dart VM nativa de Windows con el decodificador del proyecto y JSON sintético. La interfaz Flutter nativa y salir de la pantalla durante el parseo no se pudieron comprobar: CMake no extrajo el SDK C++ de Firebase y el emulador Android estaba offline.
+- **Pendiente/resuelto manualmente:** si queda tiempo, abrir la aplicación Flutter en un destino nativo y capturar la animación y el cierre de la pantalla durante el parseo; entregar el informe PDF y el enlace de la rama.
 
 ### Ampliación de pruebas UT02
 
@@ -21,4 +21,12 @@ La autora debe revisar el código, comprenderlo y comprobar personalmente el com
 - **Petición realizada:** «intentemoslo hacer rapidamente» y «lo que se puede hacer antes hagamoslo ya».
 - **Respuesta y resultado:** se añadió una comparación de 100 rondas por modo (sin protección y compartiendo el `Future`) y una regla que atiende una tarea de fondo tras un máximo de tres tareas de usuario consecutivas.
 - **Cambios aceptados y motivo:** se añadieron dos botones de demostración en `RedView`, manteniendo la estructura existente. La cola conserva prioridad de usuario y añade un límite de espera para el fondo.
-- **Estado de comprobación:** análisis estático sin errores; quedan avisos informativos preexistentes. En Chrome se ejecutaron 100 rondas (200 HTTP sin protección y 100 compartidas) y la prueba de equidad (diez tareas de usuario y tres de fondo; las observadas terminaron con HTTP 200). La prueba nativa de `Isolate.run` sigue pendiente porque el emulador no se conecta.
+- **Estado de comprobación:** análisis estático sin errores; quedan avisos informativos preexistentes. En Chrome se ejecutaron 100 rondas (200 HTTP sin protección y 100 compartidas) y la prueba de equidad (diez tareas de usuario y tres de fondo; las tareas terminaron con HTTP 200). Se validó `Isolate.run` en Dart VM de Windows con 5000 registros sintéticos; la prueba visual en la app Flutter nativa sigue pendiente.
+
+### Validación nativa de Isolate.run
+
+- **Herramienta y finalidad:** ChatGPT/Codex para ejecutar el decodificador del proyecto en Dart VM nativa sin compilar la aplicación completa.
+- **Petición realizada:** «vamos a intentarlo».
+- **Respuesta y resultado:** se ejecutó `decodificarFotos` mediante `Isolate.run` con 5000 registros JSON sintéticos; devolvió 5000 objetos en 65 ms y el temporizador del isolate principal registró 7 pulsos.
+- **Cambios aceptados y motivo:** no se modificó el código de la aplicación para esta prueba; se usó un script temporal de verificación que se retiró después.
+- **Límite:** esto valida el isolate nativo y el event loop de Dart, pero no la animación visual Flutter ni cerrar la pantalla mientras el isolate trabaja. La compilación Flutter falló al extraer el SDK C++ de Firebase.
