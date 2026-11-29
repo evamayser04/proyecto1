@@ -74,6 +74,8 @@ GPS suele ofrecer buena precisión al aire libre a costa de más consumo y puede
 
 La lista «Cerca de mí» calcula la distancia con la fórmula de Haversine y ordena los elementos que tienen coordenadas. En Android/iOS el cálculo se ejecuta en un isolate y envía el avance a la interfaz; en web se procesa por bloques con cesiones al event loop del navegador, ya que no ofrece el mismo modelo de isolates que las plataformas nativas.
 
+Con solo 20 documentos, ordenar la lista no necesita un isolate por rendimiento; se usa aquí para medir el cálculo y mostrar su progreso en la interfaz.
+
 ## Seguridad
 
 Las reglas versionadas en `firestore.rules` permiten leer elementos solo con sesión iniciada, crear documentos asignados al UID actual y actualizar o borrar solo documentos cuyo propietario siga siendo el mismo. El perfil solo es accesible para el UID dueño. Las reglas e índices se desplegaron en Firebase el 15 de noviembre de 2026.
