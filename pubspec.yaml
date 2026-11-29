@@ -47,6 +47,7 @@ dependencies:
   # La vista previa permite usar la webcam del ordenador y pedir su permiso en web.
   camera: ^0.12.2
   image: ^4.7.2
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
