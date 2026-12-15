@@ -42,7 +42,11 @@ void _workerOrdenarDistancias(List<dynamic> mensaje) {
   resultados.sort((a, b) => a[1].compareTo(b[1]));
   enviar.send(['resultado', resultados]);
 }
-
+// Crea un contador que conserva su valor entre llamadas.
+int Function() crearContador() {
+  var contador = 0;
+  return () => ++contador;
+}
 class MapView extends StatefulWidget {
   const MapView({super.key});
   @override
@@ -162,11 +166,16 @@ class _MapViewState extends State<MapView> {
     }
     final conPosicion = <QueryDocumentSnapshot<Elemento>>[];
     final puntos = <List<dynamic>>[];
+    final siguienteIndice = crearContador();
     for (final doc in docs) {
       final punto = doc.data().posicion;
       if (punto != null) {
         conPosicion.add(doc);
-        puntos.add([conPosicion.length - 1.0, punto.latitude, punto.longitude]);
+        puntos.add([
+          (siguienteIndice() - 1).toDouble(),
+          punto.latitude,
+          punto.longitude,
+        ]);
       }
     }
     setState(() {
@@ -256,6 +265,25 @@ class _MapViewState extends State<MapView> {
   void _mostrarCercanos(List<QueryDocumentSnapshot<Elemento>> docs) {
     final ordenados =
         _ordenCercania ?? docs.where((d) => d.data().posicion != null).toList();
+    final origen = _posicionUsuario;
+
+    // Sumamos las distancias para calcular la media.
+    final distanciaTotal = origen == null
+        ? 0.0
+        : ordenados.fold<double>(0.0, (total, doc) {
+      final posicion = doc.data().posicion!;
+      return total + Geolocator.distanceBetween(
+        origen.latitude,
+        origen.longitude,
+        posicion.latitude,
+        posicion.longitude,
+      );
+    });
+
+    final distanciaMedia = origen == null || ordenados.isEmpty
+        ? null
+        : distanciaTotal / ordenados.length;
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -271,6 +299,8 @@ class _MapViewState extends State<MapView> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
+              if (distanciaMedia != null)
+                Text('Distancia media: ${_formatoDistancia(distanciaMedia)}'),
               Expanded(
                 child: ordenados.isEmpty
                     ? const Center(
