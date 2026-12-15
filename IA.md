@@ -1,5 +1,14 @@
 # Uso de herramientas de IA
 
+## Fase 3: inicio del bloque de funciones
+
+Codex ayudó a localizar la selección de elementos y propuso extraer la tarjeta
+de la lista a `ElementoTile`. Se incorporó el tipo `SeleccionarElemento` y un
+callback para abrir el detalle desde `HomeView`. La autora comprobó la lista y
+el detalle en la aplicación. Se añadió al README la ubicación de estos recursos.
+Queda integrar y documentar el procesamiento con `map`, `where`, `fold`, `sort`
+y un cierre que capture estado.
+
 Se utilizó asistencia de IA para revisar el enunciado de Fase 1b, explicar Flutter/Firebase y ayudar a desarrollar y documentar el modelo de elementos, las consultas de Firestore, el mapa, la ubicación, las fotografías y las reglas de seguridad.
 
 La autora debe revisar el código, comprenderlo y comprobar personalmente el comportamiento en Android, navegador y Firebase antes de entregar. Las pruebas, capturas, despliegue de Hosting y configuración de Firebase se completan con la cuenta y dispositivos de la autora.

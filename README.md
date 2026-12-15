@@ -116,3 +116,17 @@ Antes de entregar, cargar al menos 20 documentos adecuados para las consultas, e
 ## Uso de IA
 
 Se documenta en [IA.md](IA.md) la asistencia recibida durante la implementación.
+
+## Fase 3: funciones como valores en Dart
+
+La lista permite seleccionar un elemento y abrir su detalle. `HomeView` pasa
+una función al widget `ElementoTile`, que la ejecuta al pulsar la tarjeta.
+
+| Recurso | Dónde se utiliza | Para qué sirve |
+|---|---|---|
+| `typedef SeleccionarElemento` | [ElementoTile.dart](lib/Widgets/ElementoTile.dart) | Define una función que recibe un `Elemento` y no devuelve un valor. |
+| Callback `onSeleccionar` | [HomeView.dart](lib/Views/HomeView.dart) y [ElementoTile.dart](lib/Widgets/ElementoTile.dart) | El padre decide qué hacer cuando el hijo recibe una pulsación. |
+| Función de flecha | `onSeleccionar: (seleccionado) => _abrirDetalle(seleccionado)` en `HomeView` | Pasa el elemento seleccionado al método que abre el detalle. |
+
+Queda por documentar la parte de `map`, `where`, `fold`, `sort` y un cierre
+que capture estado cuando se integre en el procesamiento de datos de la app.

@@ -9,6 +9,7 @@ import 'package:proyecto1/Views/ElementoFormView.dart';
 import 'package:proyecto1/Views/MapView.dart';
 import 'package:proyecto1/insLib/BotBarStyle.dart';
 import 'package:proyecto1/Views/RedView.dart';
+import 'package:proyecto1/Widgets/ElementoTile.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -177,18 +178,9 @@ class _HomeViewState extends State<HomeView> {
         ),
       );
     }
-    return Card(
-      child: ListTile(
-        leading: foto == null
-            ? const CircleAvatar(child: Icon(Icons.place))
-            : CircleAvatar(backgroundImage: MemoryImage(base64Decode(foto))),
-        title: Text(elemento.nombre),
-        subtitle: Text(
-          'Edad: ${elemento.edad}${elemento.posicion == null ? ' · Sin ubicación' : ' · Con ubicación'}',
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _abrirDetalle(elemento),
-      ),
+    return ElementoTile(
+      elemento: elemento,
+      onSeleccionar: (seleccionado) => _abrirDetalle(seleccionado),
     );
   }
 
