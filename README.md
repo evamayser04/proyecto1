@@ -132,3 +132,36 @@ una función al widget `ElementoTile`, que la ejecuta al pulsar la tarjeta.
 | `sort` | `MapView.dart`, método `_ordenarCercania` | Ordena los elementos por distancia. |
 | `fold` | `MapView.dart`, método `_mostrarCercanos` | Suma las distancias para calcular su media. |
 | `closure` | `MapView.dart`, `crearContador` y `_ordenarCercania` | Conserva el contador entre llamadas y genera índices para los elementos con ubicación. |
+
+## Fase 3: API REST de meteorología
+
+La aplicación consulta Open-Meteo para mostrar la temperatura actual
+en la ubicación de cada elemento.
+
+- `TiempoActual.dart` convierte la respuesta JSON mediante `fromJson`.
+- `TiempoService.dart` realiza la petición HTTP con un timeout de 8 segundos
+  y permite un reintento.
+- `TiempoWidget.dart` muestra la carga, el error, la ausencia de datos
+  y la temperatura.
+- `ElementoDetailView.dart` muestra el tiempo cuando el elemento
+  tiene ubicación.
+
+### Ejecutar
+
+```powershell
+flutter run -d chrome --dart-define=TIEMPO_API_URL=https://api.open-meteo.com/v1/forecast
+```
+
+La URL se configura mediante `--dart-define` y se lee con
+`String.fromEnvironment`.
+
+### Comprobar el error
+
+Ejecutar `flutter run -d chrome` sin configurar `TIEMPO_API_URL`.
+Al abrir un elemento con ubicación debe aparecer
+«Error al consultar el tiempo» y el botón «Reintentar».
+
+### Comprobar el estado vacío
+
+Se utilizó un servidor local de prueba que devuelve `{}` con HTTP 200.
+La aplicación muestra «No hay datos meteorológicos» cuando falta `current`.
