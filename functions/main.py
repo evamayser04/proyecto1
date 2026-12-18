@@ -1,10 +1,15 @@
-from firebase_functions import scheduler_fn
+import time
+import json
+
 from firebase_functions import https_fn
-from firebase_functions.options import set_global_options
 from firebase_functions import firestore_fn
+from firebase_functions import scheduler_fn
+from firebase_functions.options import set_global_options
 from firebase_admin import initialize_app, firestore
+
 set_global_options(max_instances=3)
 initialize_app()
+
 
 @https_fn.on_request()
 def salud(req: https_fn.Request) -> https_fn.Response:
@@ -13,6 +18,7 @@ def salud(req: https_fn.Request) -> https_fn.Response:
         status=200,
         mimetype="application/json",
     )
+
 
 @firestore_fn.on_document_created(document="Elementos/{elementoId}")
 def registrar_elemento(event: firestore_fn.Event) -> None:
@@ -30,6 +36,7 @@ def registrar_elemento(event: firestore_fn.Event) -> None:
         "fecha": firestore.SERVER_TIMESTAMP,
     })
 
+
 @scheduler_fn.on_schedule(schedule="every day 00:00")
 def resumen_diario(event: scheduler_fn.ScheduledEvent) -> None:
     db = firestore.client()
@@ -40,3 +47,52 @@ def resumen_diario(event: scheduler_fn.ScheduledEvent) -> None:
         "total": total,
         "fecha": firestore.SERVER_TIMESTAMP,
     })
+
+
+@firestore.transactional
+def incrementar_contador(transaction, referencia):
+    documento = referencia.get(transaction=transaction)
+    actual = documento.get("valor") if documento.exists else 0
+    nuevo = actual + 1
+
+    transaction.set(referencia, {"valor": nuevo})
+    return nuevo
+
+
+@https_fn.on_request()
+def incrementar(req: https_fn.Request) -> https_fn.Response:
+    if req.method != "POST":
+        return https_fn.Response("Método no permitido", status=405)
+
+    db = firestore.client()
+    referencia = db.collection("ContadoresPrueba").document("actual")
+    transaction = db.transaction()
+    valor = incrementar_contador(transaction, referencia)
+
+    return https_fn.Response(
+        json.dumps({"valor": valor}),
+        status=200,
+        mimetype="application/json",
+    )
+
+
+@https_fn.on_request()
+def incrementar_sin_transaccion(req: https_fn.Request) -> https_fn.Response:
+    if req.method != "POST":
+        return https_fn.Response("Método no permitido", status=405)
+
+    db = firestore.client()
+    referencia = db.collection("ContadoresPrueba").document("sin_transaccion")
+    documento = referencia.get()
+    actual = documento.get("valor") if documento.exists else 0
+
+    # Simula una demora para observar los conflictos concurrentes.
+    time.sleep(0.05)
+    nuevo = actual + 1
+    referencia.set({"valor": nuevo})
+
+    return https_fn.Response(
+        json.dumps({"valor": nuevo}),
+        status=200,
+        mimetype="application/json",
+    )
