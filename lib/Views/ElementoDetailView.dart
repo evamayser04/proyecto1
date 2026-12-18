@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:proyecto1/FbObjects/Elemento.dart';
 import 'package:proyecto1/Views/ElementoFormView.dart';
+import 'package:proyecto1/Widgets/TiempoWidget.dart';
 
 class ElementoDetailView extends StatefulWidget {
   const ElementoDetailView({super.key, required this.elemento});
@@ -105,6 +106,11 @@ class _ElementoDetailViewState extends State<ElementoDetailView> {
               child: Text(
                 'Ubicación: ${elemento.posicion!.latitude.toStringAsFixed(5)}, ${elemento.posicion!.longitude.toStringAsFixed(5)}',
               ),
+            ),
+          if (elemento.posicion != null)
+            TiempoWidget(
+              latitud: elemento.posicion!.latitude,
+              longitud: elemento.posicion!.longitude,
             ),
           if (soyPropietaria) ...[
             const SizedBox(height: 20),
