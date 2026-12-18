@@ -55,3 +55,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+functions/venv/
+functions/.secret.local
+functions/.env*
+__pycache__/
+*.pyc
