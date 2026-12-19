@@ -45,7 +45,7 @@ def cabecera(numero, titulo):
     texto(38, 29, "PROYECTO 1  /  FASE 3", 10, "ArialBold", "#91D6D1")
     texto(38, 63, titulo, 23, "ArialBold", "#FFFFFF")
     texto(38, 816, "El servicio · 2.º de DAM", 9)
-    texto(W - 68, 816, f"{numero} / 3", 9)
+    texto(W - 68, 816, f"{numero} / 4", 9)
 
 
 def caja(x, y, ancho, alto, titulo, detalle):
@@ -128,7 +128,16 @@ parrafo(38, 476, 518, "La prueba Dart conectó dos clientes, verificó la recepc
 texto(38, 547, "Reproducción", 15, "ArialBold", azul)
 parrafo(38, 560, 518, "La guía docs/fase3_servicios.md contiene los comandos de Firebase, Stripe CLI, Flutter y WebSocket. El script scripts/prueba_concurrencia.py prueba los contadores. Los secretos se configuran localmente.", 10)
 texto(38, 627, "Alcance de la verificación", 15, "ArialBold", azul)
-parrafo(38, 640, 518, "Se verificó un pago aceptado en Stripe Checkout y su aviso. PaymentSheet en Android mostró el rechazo de la tarjeta de prueba. Se comprobó la creación de un PaymentIntent en Sandbox. FCM web requiere la clave VAPID y queda pendiente de prueba en navegador. FCM utiliza el servicio real de Firebase.", 10)
+parrafo(38, 640, 518, "Se verificaron pagos de prueba en Stripe Checkout y PaymentSheet. El pago nativo mostró rechazo y confirmación. Se corrigió la lectura del evento Stripe y se reenvió el evento al webhook local. Respondió HTTP 200 y Firestore registró el aviso como enviado.", 10)
+parrafo(38, 724, 518, "FCM web requiere la clave VAPID y queda pendiente de prueba en navegador. El envío utiliza el servicio real de Firebase.", 10)
+c.showPage()
+cabecera(4, "Confirmación del pago nativo")
+parrafo(38, 112, 518, "Tras completar el pago de prueba en PaymentSheet, la aplicación mostró la confirmación y permitió abrir el detalle del pago.", 11)
+texto(38, 180, "1. Confirmación en el detalle del elemento", 12, "ArialBold", azul)
+texto(307, 180, "2. Pantalla del pago", 12, "ArialBold", azul)
+imagen("fase3_pago_nativo_confirmado.png", 38, 195, 249, 550)
+imagen("fase3_pago_nativo_detalle.png", 307, 195, 249, 550)
+parrafo(38, 765, 518, "Capturas de Android proporcionadas durante la prueba.", 9)
 c.showPage()
 c.save()
 print(SALIDA)

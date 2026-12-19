@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from flask import Flask, request
+import stripe
 from emulador_local import cargar_funciones
 
 funciones = cargar_funciones()
@@ -23,7 +24,8 @@ class PruebasWebhook(unittest.TestCase):
         self.addCleanup(self.secreto.stop)
 
     def enviar(self, evento):
-        with patch.object(funciones.stripe.Webhook, "construct_event", return_value=evento):
+        recurso = stripe.Event.construct_from(evento, "sk_test_simulado")
+        with patch.object(funciones.stripe.Webhook, "construct_event", return_value=recurso):
             return self.cliente.post("/webhook", data=b"{}")
 
     def test_firma_invalida(self):

@@ -168,7 +168,7 @@ def stripe_webhook(req: https_fn.Request) -> https_fn.Response:
             req.get_data(),
             firma,
             STRIPE_WEBHOOK_SECRET.value,
-        )
+        ).to_dict()
     except (ValueError, stripe.SignatureVerificationError):
         return https_fn.Response("Firma inválida", status=400)
 
@@ -202,7 +202,7 @@ def stripe_webhook(req: https_fn.Request) -> https_fn.Response:
             return https_fn.Response("OK", status=200)
 
         if sesion["payment_status"] == "paid":
-            uid = sesion.to_dict().get("client_reference_id")
+            uid = sesion.get("client_reference_id")
 
             if not uid or sesion.get("amount_total") != 500 or sesion.get("currency") != "eur":
                 return https_fn.Response("Pago de prueba inválido", status=400)

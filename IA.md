@@ -80,3 +80,9 @@ Stripe rechazó el parámetro `payment_method_types` al crear el intento.
 Se cambió a `automatic_payment_methods`. Se verificó la creación y cancelación
 de un PaymentIntent de prueba sin cobro. La autora comprobó el rechazo en
 Android y aportó la captura `docs/fase3_pago_rechazado.png`.
+
+En el pago aceptado, el webhook recibió un objeto Stripe que no admitía
+`get`. Se convirtió el evento completo con `to_dict` y se ajustaron las
+pruebas para usar objetos reales de la biblioteca. Se recuperó el evento de
+Stripe Sandbox y se reenviaron sus datos al emulador local. El webhook respondió
+HTTP 200 y el aviso quedó en Firestore con estado `enviado`.
