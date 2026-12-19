@@ -1,6 +1,9 @@
 import time
 import json
+import stripe
+from firebase_functions.params import SecretParam
 
+STRIPE_WEBHOOK_SECRET = SecretParam("STRIPE_WEBHOOK_SECRET")
 from firebase_functions import https_fn
 from firebase_functions import firestore_fn
 from firebase_functions import scheduler_fn
@@ -96,3 +99,35 @@ def incrementar_sin_transaccion(req: https_fn.Request) -> https_fn.Response:
         status=200,
         mimetype="application/json",
     )
+@https_fn.on_request(secrets=[STRIPE_WEBHOOK_SECRET])
+def stripe_webhook(req: https_fn.Request) -> https_fn.Response:
+    if req.method != "POST":
+        return https_fn.Response("Método no permitido", status=405)
+
+    firma = req.headers.get("Stripe-Signature", "")
+
+    try:
+        evento = stripe.Webhook.construct_event(
+            req.get_data(),
+            firma,
+            STRIPE_WEBHOOK_SECRET.value,
+        )
+    except (ValueError, stripe.SignatureVerificationError):
+        return https_fn.Response("Firma inválida", status=400)
+
+    if evento["livemode"]:
+        return https_fn.Response("Solo modo prueba", status=400)
+
+    if evento["type"] == "checkout.session.completed":
+        sesion = evento["data"]["object"]
+
+        if sesion["payment_status"] == "paid":
+            db = firestore.client()
+            db.collection("PagosPrueba").document(evento["id"]).set({
+                "sesionId": sesion["id"],
+                "estado": "pagado",
+                "importe": sesion["amount_total"],
+                "moneda": sesion["currency"],
+            })
+
+    return https_fn.Response("OK", status=200)
