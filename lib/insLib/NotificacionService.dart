@@ -97,6 +97,17 @@ class NotificacionService {
             ),
           ),
         );
+      } else if (kIsWeb && mensaje.notification != null) {
+        final notificacion = mensaje.notification!;
+        final contenido = [
+          if (notificacion.title?.isNotEmpty ?? false) notificacion.title!,
+          if (notificacion.body?.isNotEmpty ?? false) notificacion.body!,
+        ].join(' · ');
+        if (contenido.isNotEmpty) {
+          avisosEnApp.currentState?.showSnackBar(
+            SnackBar(content: Text(contenido)),
+          );
+        }
       }
     });
 

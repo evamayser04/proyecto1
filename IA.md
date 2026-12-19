@@ -86,3 +86,9 @@ En el pago aceptado, el webhook recibió un objeto Stripe que no admitía
 pruebas para usar objetos reales de la biblioteca. Se recuperó el evento de
 Stripe Sandbox y se reenviaron sus datos al emulador local. El webhook respondió
 HTTP 200 y el aviso quedó en Firestore con estado `enviado`.
+### Verificación de FCM web en Chrome
+
+Se probó el registro web con VAPID desde Chrome normal servido en localhost.
+El navegador recibió la notificación de prueba de Firebase tras actualizar el
+token de destino. Las capturas de activación y recepción se incluyen en el PDF.
+La app muestra también los avisos web recibidos en primer plano.

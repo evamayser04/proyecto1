@@ -9,6 +9,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph
+from PIL import Image
 
 RAIZ = Path(__file__).resolve().parents[1]
 SALIDA = RAIZ / "output" / "pdf" / "fase3_el_servicio.pdf"
@@ -45,7 +46,7 @@ def cabecera(numero, titulo):
     texto(38, 29, "PROYECTO 1  /  FASE 3", 10, "ArialBold", "#91D6D1")
     texto(38, 63, titulo, 23, "ArialBold", "#FFFFFF")
     texto(38, 816, "El servicio · 2.º de DAM", 9)
-    texto(W - 68, 816, f"{numero} / 4", 9)
+    texto(W - 68, 816, f"{numero} / 5", 9)
 
 
 def caja(x, y, ancho, alto, titulo, detalle):
@@ -57,7 +58,14 @@ def caja(x, y, ancho, alto, titulo, detalle):
 
 def imagen(nombre, x, y, ancho, alto):
     ruta = RAIZ / "docs" / nombre
-    img = ImageReader(str(ruta))
+    if nombre == "fase3_fcm_web_recibido.png":
+        with Image.open(ruta) as captura:
+            w, h = captura.size
+            recorte = captura.crop((int(w * .115), int(h * .18),
+                                    int(w * .885), int(h * .88)))
+        img = ImageReader(recorte)
+    else:
+        img = ImageReader(str(ruta))
     iw, ih = img.getSize()
     escala = min(ancho / iw, alto / ih)
     w, h = iw * escala, ih * escala
@@ -129,7 +137,7 @@ texto(38, 547, "Reproducción", 15, "ArialBold", azul)
 parrafo(38, 560, 518, "La guía docs/fase3_servicios.md contiene los comandos de Firebase, Stripe CLI, Flutter y WebSocket. El script scripts/prueba_concurrencia.py prueba los contadores. Los secretos se configuran localmente.", 10)
 texto(38, 627, "Alcance de la verificación", 15, "ArialBold", azul)
 parrafo(38, 640, 518, "Se verificaron pagos de prueba en Stripe Checkout y PaymentSheet. El pago nativo mostró rechazo y confirmación. Se corrigió la lectura del evento Stripe y se reenvió el evento al webhook local. Respondió HTTP 200 y Firestore registró el aviso como enviado.", 10)
-parrafo(38, 724, 518, "FCM web requiere la clave VAPID y queda pendiente de prueba en navegador. El envío utiliza el servicio real de Firebase.", 10)
+parrafo(38, 724, 518, "FCM web se probó en Chrome con la clave VAPID. Firebase entregó la notificación de prueba al navegador. Las capturas figuran en la página siguiente.", 10)
 c.showPage()
 cabecera(4, "Confirmación del pago nativo")
 parrafo(38, 112, 518, "Tras completar el pago de prueba en PaymentSheet, la aplicación mostró la confirmación y permitió abrir el detalle del pago.", 11)
@@ -138,6 +146,14 @@ texto(307, 180, "2. Pantalla del pago", 12, "ArialBold", azul)
 imagen("fase3_pago_nativo_confirmado.png", 38, 195, 249, 550)
 imagen("fase3_pago_nativo_detalle.png", 307, 195, 249, 550)
 parrafo(38, 765, 518, "Capturas de Android proporcionadas durante la prueba.", 9)
+c.showPage()
+cabecera(5, "Notificaciones web con FCM")
+parrafo(38, 112, 518, "La aplicación web registró el token del navegador en el perfil. Tras actualizar el token de destino en Firebase Console, Chrome mostró la notificación de prueba.", 11)
+texto(38, 180, "1. Activación en la aplicación", 12, "ArialBold", azul)
+imagen("fase3_fcm_web_activado.png", 38, 195, 518, 315)
+texto(38, 540, "2. Notificación recibida en Chrome", 12, "ArialBold", azul)
+imagen("fase3_fcm_web_recibido.png", 38, 555, 518, 180)
+parrafo(38, 765, 518, "Prueba realizada en localhost con el servicio real de FCM.", 9)
 c.showPage()
 c.save()
 print(SALIDA)

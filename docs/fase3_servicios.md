@@ -87,12 +87,18 @@ espera el evento firmado `payment_intent.succeeded`. Sin esa configuración,
 Android abre Checkout alojado. En web se utiliza Checkout alojado.
 Las claves secretas permanecen en `functions/.secret.local`.
 
-Para FCM web, configura la clave pública VAPID en Firebase y añade
-`--dart-define=FCM_VAPID_KEY=...` al comando de Chrome. Pulsa el icono de
+Para FCM web, configura la clave pública VAPID en Firebase. Ejecuta
+`flutter run -d web-server --web-port=8088 --dart-define=USAR_EMULADORES=true --dart-define="FCM_VAPID_KEY=$vapid"`
+con `$vapid` definido en PowerShell. Abre `http://localhost:8088` en Chrome
+normal, ya que el dispositivo de depuración Chrome desactiva las notificaciones.
+Pulsa el icono de
 notificaciones de la barra y acepta el permiso del navegador. La aplicación
 guarda el token en el perfil. El trabajador de servicio está en
 `web/fcm/firebase-messaging-sw.js`. Las claves públicas deben corresponder al
 mismo proyecto. El envío requiere FCM real y un navegador compatible.
+Para probar la entrega, copia el `fcmToken` actual del perfil y añádelo a
+Enviar mensaje de prueba en Firebase Console. Si el token cambia, vuelve a
+añadirlo antes de pulsar Probar. La recepción se verificó en Chrome.
 
 ## Pruebas
 
