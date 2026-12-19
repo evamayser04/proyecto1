@@ -10,6 +10,7 @@ import 'package:proyecto1/Views/MapView.dart';
 import 'package:proyecto1/insLib/BotBarStyle.dart';
 import 'package:proyecto1/Views/RedView.dart';
 import 'package:proyecto1/Widgets/ElementoTile.dart';
+import 'package:proyecto1/Views/WebSocketView.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -349,6 +350,18 @@ class _HomeViewState extends State<HomeView> {
       appBar: AppBar(
         title: Text(titulo),
         actions: [
+          IconButton(
+            tooltip: 'Canal WebSocket',
+            icon: const Icon(Icons.sync_alt),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const WebSocketView(),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Prueba HTTP e isolate',
             onPressed: () {
