@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:proyecto1/FbObjects/Elemento.dart';
 import 'package:proyecto1/Views/ElementoFormView.dart';
 import 'package:proyecto1/Widgets/TiempoWidget.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ElementoDetailView extends StatefulWidget {
   const ElementoDetailView({super.key, required this.elemento});
@@ -17,6 +19,31 @@ class ElementoDetailView extends StatefulWidget {
 
 class _ElementoDetailViewState extends State<ElementoDetailView> {
   bool _eliminando = false;
+  bool _pagando = false;
+
+  Future<void> _pagar() async {
+    setState(() => _pagando = true);
+
+    try {
+      final funcion = FirebaseFunctions.instance.httpsCallable('crear_checkout');
+      final resultado = await funcion.call();
+      final url = Uri.parse(resultado.data['url'] as String);
+
+      final abierto = await launchUrl(url, webOnlyWindowName: '_self');
+
+      if (!abierto) {
+        throw Exception('No se pudo abrir Stripe');
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo iniciar el pago')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pagando = false);
+    }
+  }
 
   Future<void> _eliminar() async {
     final confirmar = await showDialog<bool>(
@@ -112,6 +139,12 @@ class _ElementoDetailViewState extends State<ElementoDetailView> {
               latitud: elemento.posicion!.latitude,
               longitud: elemento.posicion!.longitude,
             ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _pagando ? null : _pagar,
+            icon: const Icon(Icons.payment),
+            label: Text(_pagando ? 'Abriendo Stripe…' : 'Pagar 5 € de prueba'),
+          ),
           if (soyPropietaria) ...[
             const SizedBox(height: 20),
             OutlinedButton.icon(

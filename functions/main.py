@@ -4,6 +4,7 @@ import stripe
 from firebase_functions.params import SecretParam
 
 STRIPE_WEBHOOK_SECRET = SecretParam("STRIPE_WEBHOOK_SECRET")
+STRIPE_SECRET_KEY = SecretParam("STRIPE_SECRET_KEY")
 from firebase_functions import https_fn
 from firebase_functions import firestore_fn
 from firebase_functions import scheduler_fn
@@ -131,3 +132,39 @@ def stripe_webhook(req: https_fn.Request) -> https_fn.Response:
             })
 
     return https_fn.Response("OK", status=200)
+
+@https_fn.on_call(secrets=[STRIPE_SECRET_KEY])
+def crear_checkout(req: https_fn.CallableRequest):
+    if req.auth is None:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.UNAUTHENTICATED,
+            message="Inicia sesión para pagar.",
+        )
+
+    clave = STRIPE_SECRET_KEY.value
+
+    if not clave.startswith(("sk_test_", "rk_test_")):
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message="Solo se permiten pagos de prueba.",
+        )
+
+    sesion = stripe.checkout.Session.create(
+        api_key=clave,
+        mode="payment",
+        client_reference_id=req.auth.uid,
+        line_items=[{
+            "price_data": {
+                "currency": "eur",
+                "unit_amount": 500,
+                "product_data": {
+                    "name": "Servicio de prueba Proyecto 1",
+                },
+            },
+            "quantity": 1,
+        }],
+        success_url="http://localhost:8085/",
+        cancel_url="http://localhost:8085/",
+    )
+
+    return {"url": sesion.url}
