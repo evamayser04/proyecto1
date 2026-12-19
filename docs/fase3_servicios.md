@@ -162,5 +162,6 @@ Consulta https://docs.stripe.com/testing para las tarjetas de prueba.
 
 Las capturas del pago aceptado están en `docs/fase3_pago_firestore.png`,
 `docs/fase3_aviso.png`, `docs/fase3_pago_notificacion.png` y
-`docs/fase3_pago_abierto.png`. Las de reconexión están en
+`docs/fase3_pago_abierto.png`. El rechazo en PaymentSheet está en
+`docs/fase3_pago_rechazado.png`. Las de reconexión están en
 `docs/fase3_ws_desconectado.png` y `docs/fase3_ws_reconectado.png`.

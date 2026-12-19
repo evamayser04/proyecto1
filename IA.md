@@ -73,3 +73,10 @@ La prueba local con Flask y Firestore obtuvo 50 respuestas transaccionales,
 50 incrementos y cero pérdidas. Sin transacción se perdieron 48 incrementos.
 La ejecución directa con Firebase CLI tuvo fallos de carga. Las cinco pruebas
 del webhook usan eventos simulados y finalizaron correctamente.
+
+### Corrección y prueba de PaymentSheet
+
+Stripe rechazó el parámetro `payment_method_types` al crear el intento.
+Se cambió a `automatic_payment_methods`. Se verificó la creación y cancelación
+de un PaymentIntent de prueba sin cobro. La autora comprobó el rechazo en
+Android y aportó la captura `docs/fase3_pago_rechazado.png`.

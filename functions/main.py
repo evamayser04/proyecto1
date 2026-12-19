@@ -242,7 +242,7 @@ def crear_checkout(req: https_fn.CallableRequest):
             api_key=clave,
             amount=500,
             currency="eur",
-            payment_method_types=["card"],
+            automatic_payment_methods={"enabled": True},
             metadata={"uid": req.auth.uid, "origen": "proyecto1_android"},
         )
         return {"clientSecret": intento.client_secret}

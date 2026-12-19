@@ -96,11 +96,16 @@ cabecera(2, "Evidencias de pago y avisos")
 for nombre, x, y, titulo in [
     ("fase3_pago_firestore.png", 38, 117, "1. Pago registrado en Firestore"),
     ("fase3_aviso.png", 307, 117, "2. Aviso registrado"),
-    ("fase3_pago_notificacion.png", 38, 450, "3. Notificación en Android"),
-    ("fase3_pago_abierto.png", 307, 450, "4. Pantalla al abrir el aviso"),
 ]:
     texto(x, y, titulo, 11, "ArialBold", azul)
     imagen(nombre, x, y + 12, 249, 282)
+for nombre, x, titulo in [
+    ("fase3_pago_notificacion.png", 38, "3. Notificación Android"),
+    ("fase3_pago_abierto.png", 214, "4. Aviso abierto"),
+    ("fase3_pago_rechazado.png", 390, "5. Tarjeta rechazada"),
+]:
+    texto(x, 442, titulo, 10, "ArialBold", azul)
+    imagen(nombre, x, 454, 166, 290)
 parrafo(38, 765, 518, "Capturas del entorno de prueba. El estado enviado indica que FCM aceptó el mensaje.", 9)
 c.showPage()
 
@@ -123,7 +128,7 @@ parrafo(38, 476, 518, "La prueba Dart conectó dos clientes, verificó la recepc
 texto(38, 547, "Reproducción", 15, "ArialBold", azul)
 parrafo(38, 560, 518, "La guía docs/fase3_servicios.md contiene los comandos de Firebase, Stripe CLI, Flutter y WebSocket. El script scripts/prueba_concurrencia.py prueba los contadores. Los secretos se configuran localmente.", 10)
 texto(38, 627, "Alcance de la verificación", 15, "ArialBold", azul)
-parrafo(38, 640, 518, "Se verificó un pago aceptado en Stripe Checkout y su aviso. Se incorporaron PaymentSheet en Android y FCM web, que requieren las claves públicas indicadas en la guía. Quedan pendientes sus pruebas en dispositivo y navegador, y el rechazo de tarjeta. FCM utiliza el servicio real de Firebase.", 10)
+parrafo(38, 640, 518, "Se verificó un pago aceptado en Stripe Checkout y su aviso. PaymentSheet en Android mostró el rechazo de la tarjeta de prueba. Se comprobó la creación de un PaymentIntent en Sandbox. FCM web requiere la clave VAPID y queda pendiente de prueba en navegador. FCM utiliza el servicio real de Firebase.", 10)
 c.showPage()
 c.save()
 print(SALIDA)
