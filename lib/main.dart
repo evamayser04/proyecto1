@@ -7,6 +7,7 @@ import 'package:proyecto1/MyApp.dart';
 import 'firebase_options.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:proyecto1/insLib/NotificacionService.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +34,9 @@ void main() async {
 
   if (!kIsWeb) {
     await GoogleSignIn.instance.initialize();
+  }
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    await NotificacionService.iniciar();
   }
 
   runApp(const MyApp());
