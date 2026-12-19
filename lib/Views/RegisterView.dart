@@ -58,6 +58,7 @@ class RegisterView extends StatelessWidget {
 
                       await perfiles.doc(usuario.uid).set(
                         Perfil(uid: usuario.uid, email: usuario.email),
+                        SetOptions(merge: true),
                       );
                       Navigator.pushReplacementNamed(context, '/splashview');
                     } on FirebaseAuthException catch (e) {

@@ -60,3 +60,5 @@ functions/.secret.local
 functions/.env*
 __pycache__/
 *.pyc
+# Salida generada por Gradle
+/android/build/

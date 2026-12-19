@@ -4,6 +4,7 @@ import 'package:proyecto1/Views/LoginView.dart';
 import 'package:proyecto1/Views/OnboardigView.dart';
 import 'package:proyecto1/Views/RegisterView.dart';
 import 'package:proyecto1/Views/SplashView.dart';
+import 'package:proyecto1/insLib/NotificacionService.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -11,6 +12,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: NotificacionService.navegador,
+      scaffoldMessengerKey: NotificacionService.avisosEnApp,
       title: 'PROYECTO 1',
       initialRoute: '/splashview',
       routes: {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:proyecto1/FbObjects/Elemento.dart';
 import 'package:proyecto1/Views/ElementoDetailView.dart';
 import 'package:proyecto1/Views/ElementoFormView.dart';
@@ -11,6 +12,7 @@ import 'package:proyecto1/insLib/BotBarStyle.dart';
 import 'package:proyecto1/Views/RedView.dart';
 import 'package:proyecto1/Widgets/ElementoTile.dart';
 import 'package:proyecto1/Views/WebSocketView.dart';
+import 'package:proyecto1/insLib/NotificacionService.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -19,6 +21,20 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) NotificacionService.marcarAppLista();
+    });
+  }
+
+  @override
+  void dispose() {
+    NotificacionService.marcarAppNoLista();
+    super.dispose();
+  }
+
   int indiceSeleccionado = 0;
   DateTimeRange? _rangoFechas;
   bool _paginando = false;
@@ -350,6 +366,20 @@ class _HomeViewState extends State<HomeView> {
       appBar: AppBar(
         title: Text(titulo),
         actions: [
+          if (kIsWeb)
+            IconButton(
+              tooltip: 'Activar notificaciones',
+              icon: const Icon(Icons.notifications_active_outlined),
+              onPressed: () async {
+                final activado = await NotificacionService.activarWeb();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(activado
+                      ? 'Notificaciones activadas'
+                      : 'Revisa el permiso y la clave VAPID')),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Canal WebSocket',
             icon: const Icon(Icons.sync_alt),

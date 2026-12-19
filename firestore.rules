@@ -25,5 +25,8 @@ service cloud.firestore {
     match /Perfiles/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    match /PagosPrueba/{pagoId} {
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
   }
 }

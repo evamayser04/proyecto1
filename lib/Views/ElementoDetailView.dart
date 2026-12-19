@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:proyecto1/FbObjects/Elemento.dart';
 import 'package:proyecto1/Views/ElementoFormView.dart';
 import 'package:proyecto1/Widgets/TiempoWidget.dart';
@@ -26,7 +28,29 @@ class _ElementoDetailViewState extends State<ElementoDetailView> {
 
     try {
       final funcion = FirebaseFunctions.instance.httpsCallable('crear_checkout');
-      final resultado = await funcion.call();
+      const clavePublica = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+      if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          clavePublica.startsWith('pk_test_')) {
+        Stripe.publishableKey = clavePublica;
+        Stripe.urlScheme = 'flutterstripe';
+        await Stripe.instance.applySettings();
+        final resultado = await funcion.call({'plataforma': 'android_nativo'});
+        await Stripe.instance.initPaymentSheet(
+          paymentSheetParameters: SetupPaymentSheetParameters(
+            paymentIntentClientSecret: resultado.data['clientSecret'] as String,
+            merchantDisplayName: 'Proyecto 1',
+            returnURL: 'flutterstripe://redirect',
+          ),
+        );
+        await Stripe.instance.presentPaymentSheet();
+        return;
+      }
+      final resultado = await funcion.call({
+        'plataforma': !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? 'android'
+            : 'web',
+      });
       final url = Uri.parse(resultado.data['url'] as String);
 
       final abierto = await launchUrl(url, webOnlyWindowName: '_self');
@@ -34,7 +58,19 @@ class _ElementoDetailViewState extends State<ElementoDetailView> {
       if (!abierto) {
         throw Exception('No se pudo abrir Stripe');
       }
+    } on StripeException catch (error) {
+      if (mounted && error.error.code != FailureCode.Canceled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo completar el pago')),
+        );
+      }
     } catch (error) {
+      if (error is FirebaseFunctionsException) {
+        debugPrint('Checkout: ${error.code} - ${error.message}');
+      } else {
+        debugPrint('Checkout: ${error.runtimeType}');
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No se pudo iniciar el pago')),

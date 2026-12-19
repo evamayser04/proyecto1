@@ -39,3 +39,37 @@ La autora debe revisar el código, comprenderlo y comprobar personalmente el com
 - **Respuesta y resultado:** se ejecutó `decodificarFotos` mediante `Isolate.run` con 5000 registros JSON sintéticos; devolvió 5000 objetos en 65 ms y el temporizador del isolate principal registró 7 pulsos.
 - **Cambios aceptados y motivo:** no se modificó el código de la aplicación para esta prueba; se usó un script temporal de verificación que se retiró después.
 - **Límite:** esto valida el isolate nativo y el event loop de Dart, pero no la animación visual Flutter ni cerrar la pantalla mientras el isolate trabaja. La compilación Flutter falló al extraer el SDK C++ de Firebase.
+
+## Fase 3: servicios y verificacion
+
+- **Herramienta y finalidad:** Codex ayudo a revisar la navegacion de avisos, la redireccion de Checkout y las pruebas locales.
+- **Peticion realizada:** "hazlo tu solo cambia lo que pide" y "vale vamos a terminarlo para media hora".
+- **Resultado:** se incorporo la pantalla de pago al tocar el aviso, una pagina de retorno local y un aviso en primer plano. Se prepararon las pruebas de servicios, concurrencia y dos clientes WebSocket, junto con la guia de arquitectura.
+- **Limites:** las pruebas de Stripe y Android se realizan en Sandbox. El estado de las pruebas locales se registra con sus resultados reales; las credenciales se mantienen fuera del repositorio.
+
+### Revisión del servidor
+
+Codex revisó las funciones y dejó la definición reutilizable del revisor en
+`docs/revisor_servidor.toml`. La revisión examinó entradas manipuladas y llamadas
+simultáneas. La definición aún requiere instalarse en la configuración local de
+Codex para ejecutarla como agente independiente.
+
+- `salud` solo devuelve el estado. `resultado_checkout` muestra una página
+  informativa y nunca confirma pagos.
+- Los contadores sin autenticación se limitan al emulador. La prueba de 50
+  llamadas mostró contención. Se añadió un bloqueo por instancia y reintentos
+  con espera aleatoria. La transacción sigue protegiendo entre instancias.
+- `crear_checkout` exige autenticación y fija importe y moneda en el servidor.
+  El webhook comprueba firma, modo de prueba, origen e importe. La transacción
+  evita repetir un mismo ID de evento. `PagosProcesados` registra también el
+  ID de sesión o intento para evitar duplicados de eventos distintos.
+- `registrar_elemento` usa el ID del documento para la auditoría. Las reglas
+  validan propietario y edad. `resumen_diario` recorre los elementos y su coste
+  crece con la colección.
+- `enviar_aviso` dirige el mensaje al perfil. Un token caducado deja el aviso
+  pendiente. Conviene limpiar tokens inválidos y gestionar reintentos de envío.
+
+La prueba local con Flask y Firestore obtuvo 50 respuestas transaccionales,
+50 incrementos y cero pérdidas. Sin transacción se perdieron 48 incrementos.
+La ejecución directa con Firebase CLI tuvo fallos de carga. Las cinco pruebas
+del webhook usan eventos simulados y finalizaron correctamente.

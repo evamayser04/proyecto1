@@ -165,3 +165,12 @@ Al abrir un elemento con ubicación debe aparecer
 
 Se utilizó un servidor local de prueba que devuelve `{}` con HTTP 200.
 La aplicación muestra «No hay datos meteorológicos» cuando falta `current`.
+## Fase 3: servicios, pruebas y arquitectura
+
+Consulta [la guia de servicios de la fase 3](docs/fase3_servicios.md) para arrancar los emuladores, ejecutar las pruebas y revisar el diagrama.
+
+Para comprobar manualmente el resumen programado con el emulador abierto:
+
+```powershell
+.\functions\venv\Scripts\python.exe scripts/resumen_manual.py
+```

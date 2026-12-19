@@ -18,24 +18,19 @@ void main() async {
 
   const usarEmuladores = bool.fromEnvironment('USAR_EMULADORES');
 
-  if (usarEmuladores && kIsWeb) {
-    await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+  if (usarEmuladores &&
+      (kIsWeb || defaultTargetPlatform == TargetPlatform.android)) {
+    final host = kIsWeb ? '127.0.0.1' : '10.0.2.2';
 
-    FirebaseFirestore.instance.useFirestoreEmulator(
-      '127.0.0.1',
-      8080,
-    );
-
-    FirebaseFunctions.instance.useFunctionsEmulator(
-      '127.0.0.1',
-      5001,
-    );
+    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+    FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+    FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
   }
 
   if (!kIsWeb) {
     await GoogleSignIn.instance.initialize();
   }
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+  if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
     await NotificacionService.iniciar();
   }
 

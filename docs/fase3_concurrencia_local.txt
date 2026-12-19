@@ -1,0 +1,16 @@
+
+Función: incrementar
+Peticiones: 50
+Correctas: 50
+Fallidas: 0
+Valor inicial: 9
+Valor final: 59
+Incrementos perdidos: 0
+
+Función: incrementar_sin_transaccion
+Peticiones: 50
+Correctas: 50
+Fallidas: 0
+Valor inicial: 8
+Valor final: 10
+Incrementos perdidos: 48

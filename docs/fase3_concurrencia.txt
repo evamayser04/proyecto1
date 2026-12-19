@@ -1,0 +1,89 @@
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: HTTP Error 500: Internal Server Error
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+
+Funci�n: incrementar
+Peticiones: 50
+Correctas: 6
+Fallidas: 44
+Valor inicial: 0
+Valor final: 6
+Incrementos perdidos: 0
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+Error: timed out
+
+Funci�n: incrementar_sin_transaccion
+Peticiones: 50
+Correctas: 21
+Fallidas: 29
+Valor inicial: 0
+Valor final: 4
+Incrementos perdidos: 17

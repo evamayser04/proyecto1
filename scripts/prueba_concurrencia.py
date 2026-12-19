@@ -1,9 +1,13 @@
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-BASE = "http://127.0.0.1:5001/proyecto1-da500/us-central1"
+BASE = os.environ.get(
+    "FUNCTIONS_TEST_BASE", "http://127.0.0.1:5001/proyecto1-da500/us-central1"
+)
 FIRESTORE = (
     "http://127.0.0.1:8080/v1/projects/proyecto1-da500"
     "/databases/(default)/documents/ContadoresPrueba"
@@ -27,7 +31,9 @@ def leer_contador(documento):
         raise
 
 
-def enviar_peticion(funcion):
+def enviar_peticion(funcion, salida):
+    # Las 50 tareas esperan hasta que todas estén preparadas.
+    salida.wait(timeout=30)
     req = Request(
         f"{BASE}/{funcion}",
         data=b"{}",
@@ -45,9 +51,10 @@ def enviar_peticion(funcion):
 def probar(funcion, documento):
     inicial = leer_contador(documento)
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    salida = Barrier(PETICIONES)
+    with ThreadPoolExecutor(max_workers=PETICIONES) as pool:
         resultados = list(
-            pool.map(enviar_peticion, [funcion] * PETICIONES)
+            pool.map(enviar_peticion, [funcion] * PETICIONES, [salida] * PETICIONES)
         )
 
     final = leer_contador(documento)
@@ -62,5 +69,6 @@ def probar(funcion, documento):
     print(f"Incrementos perdidos: {correctas - (final - inicial)}")
 
 
-probar("incrementar", "actual")
-probar("incrementar_sin_transaccion", "sin_transaccion")
+if __name__ == "__main__":
+    probar("incrementar", "actual")
+    probar("incrementar_sin_transaccion", "sin_transaccion")
